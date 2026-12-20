@@ -19,11 +19,11 @@ import org.mapsforge.map.layer.cache.TileCache;
 import org.mapsforge.map.layer.renderer.TileRendererLayer;
 import org.mapsforge.map.datastore.MapDataStore;
 import org.mapsforge.map.reader.MapFile;
-import org.mapsforge.map.rendertheme.InternalRenderTheme;
+import org.mapsforge.map.rendertheme.internal.MapsforgeThemes;
 import org.mapsforge.core.model.LatLong;
 import java.io.File;
 import java.io.InputStream;
-import java.io.FileOutputStream;
+import java.io.FileOutputStream;\nimport java.io.FileInputStream;
 
 public class OfflineMapActivity extends Activity {
     private static final int PICK_MAP = 4102;
@@ -143,7 +143,7 @@ public class OfflineMapActivity extends Activity {
                 mapView.getModel().displayModel.getTileSize(),1f,
                 mapView.getModel().frameBufferModel.getOverdrawFactor());
             renderer=new TileRendererLayer(tileCache,store,mapView.getModel().mapViewPosition,AndroidGraphicFactory.INSTANCE);
-            renderer.setXmlRenderTheme(InternalRenderTheme.DEFAULT);
+            renderer.setXmlRenderTheme(MapsforgeThemes.DEFAULT);
             mapView.getLayerManager().getLayers().add(renderer);
             mapView.getModel().mapViewPosition.setCenter(selected);
             mapView.getModel().mapViewPosition.setZoomLevel((byte) 6);
