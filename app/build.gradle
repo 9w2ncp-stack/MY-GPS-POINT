@@ -6,7 +6,13 @@ android {
         applicationId 'com.mygpspoint.app'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
+}
+dependencies {
+    implementation 'org.mapsforge:mapsforge-map-android:0.25.0'
+    implementation 'org.mapsforge:mapsforge-map:0.25.0'
+    implementation 'org.mapsforge:mapsforge-map-reader:0.25.0'
+    implementation 'org.mapsforge:mapsforge-themes:0.25.0'
 }
