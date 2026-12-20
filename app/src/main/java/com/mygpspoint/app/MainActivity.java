@@ -1,91 +1,29 @@
 package com.mygpspoint.app;
-
-import android.app.Activity;
-import android.os.Bundle;
-import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.view.View;
-import android.widget.*;
-import java.util.*;
-
-public class MainActivity extends Activity {
-    static class Site {
-        final String name, area; final double lat, lon;
-        Site(String n, String a, double x, double y) { name=n; area=a; lat=x; lon=y; }
-        public String toString() { return name + "\n" + area; }
-    }
-    // Anggaran kawasan sahaja; bukan titik pintu kelas yang disahkan.
-    final Site[] sites = {
-        new Site("Tabika Perpaduan Kompleks F", "Presint 1", 2.9350, 101.6910),
-        new Site("Tabika Perpaduan Apartment 5R1", "Presint 5", 2.8950, 101.6760),
-        new Site("Tabika Perpaduan Presint 8 Sentral", "Presint 8", 2.9430, 101.6780),
-        new Site("Tabika Perpaduan Apartment Fasa 8", "Presint 9", 2.9440, 101.6900),
-        new Site("Tabika Perpaduan Jalan K", "Presint 11", 2.9440, 101.7000),
-        new Site("Tabika Perpaduan Apartment 15-12B", "Presint 15", 2.9280, 101.7040),
-        new Site("Tabika Perpaduan Apartment Presint 16", "Presint 16", 2.9269, 101.6705),
-        new Site("Tabika Perpaduan Apartment 18R12", "Presint 18", 2.9250, 101.7040),
-        new Site("Tabika Perpaduan Apartment 18R13", "Presint 18", 2.9255, 101.7060),
-        new Site("Tabika Perpaduan Apartment 14-7", "Presint 14", 2.9250, 101.6950)
-    };
-    final int bg=Color.rgb(15,18,30), panel=Color.rgb(28,33,49);
-    final int fg=Color.rgb(240,243,250), muted=Color.rgb(166,176,197);
-    SharedPreferences prefs; Site selected; TextView details,status;
-    int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
-    TextView txt(String s,int size,boolean bold){
-        TextView t=new TextView(this);t.setText(s);t.setTextColor(fg);t.setTextSize(size);
-        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
-    }
-    @Override public void onCreate(Bundle b){
-        super.onCreate(b);prefs=getSharedPreferences("mygpspoint",MODE_PRIVATE);
-        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);
-        root.setPadding(dp(18),dp(20),dp(18),dp(18));root.setBackgroundColor(bg);
-        ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(1);
-        body.addView(txt("MY GPS POINT",27,true));
-        TextView sub=txt("GPS LOCATION SELECTOR • PUTRAJAYA",11,true);sub.setTextColor(muted);body.addView(sub);
-        TextView intro=txt("Pilih Tabika untuk melihat titik koordinat.",14,false);
-        intro.setTextColor(muted);intro.setPadding(0,dp(12),0,dp(12));body.addView(intro);
-        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Cari nama Tabika atau Presint");
-        search.setTextColor(fg);search.setHintTextColor(muted);search.setPadding(dp(12),0,dp(12),0);
-        search.setBackgroundColor(panel);body.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
-        details=txt("BELUM PILIH LOKASI\nPilih satu Tabika daripada senarai.",15,true);
-        details.setBackgroundColor(panel);details.setPadding(dp(14),dp(14),dp(14),dp(14));
-        LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(-1,-2);d.setMargins(0,dp(14),0,dp(8));body.addView(details,d);
-        status=txt("STATUS: PAPARAN SIMULASI DALAMAN TIDAK AKTIF",12,true);
-        status.setTextColor(muted);body.addView(status);
-        ListView list=new ListView(this);
-        ArrayAdapter<Site> adapter=new ArrayAdapter<Site>(this,android.R.layout.simple_list_item_1,new ArrayList<>(Arrays.asList(sites))){
-            @Override public View getView(int p,View cv,android.view.ViewGroup parent){
-                TextView v=(TextView)super.getView(p,cv,parent);v.setTextColor(fg);v.setTextSize(14);
-                v.setPadding(dp(12),dp(12),dp(8),dp(12));v.setBackgroundColor(panel);return v;
-            }
-        };
-        list.setAdapter(adapter);list.setDivider(new android.graphics.drawable.ColorDrawable(bg));list.setDividerHeight(dp(5));
-        list.setOnItemClickListener((p,v,pos,id)->{selected=adapter.getItem(pos);prefs.edit().putString("selected",selected.name).apply();showSelected();});
-        search.addTextChangedListener(new android.text.TextWatcher(){
-            public void beforeTextChanged(CharSequence s,int st,int c,int a){}
-            public void onTextChanged(CharSequence s,int st,int before,int count){
-                adapter.clear();for(Site site:sites)if(site.name.toLowerCase().contains(s.toString().toLowerCase())||site.area.toLowerCase().contains(s.toString().toLowerCase()))adapter.add(site);
-            }
-            public void afterTextChanged(android.text.Editable e){}
-        });
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(330));lp.setMargins(0,dp(12),0,dp(10));body.addView(list,lp);
-        Button start=new Button(this);start.setText("MULA PAPARAN SIMULASI");
-        start.setOnClickListener(v->{if(selected==null){toast("Pilih Tabika dahulu.");return;}
-            status.setText("STATUS: SIMULASI DALAMAN AKTIF — BUKAN GPS SISTEM");
-            status.setTextColor(Color.rgb(112,220,165));toast("Titik simulasi dipaparkan dalam MY GPS POINT sahaja.");});
-        body.addView(start);
-        Button stop=new Button(this);stop.setText("HENTIKAN SIMULASI");
-        stop.setOnClickListener(v->{status.setText("STATUS: PAPARAN SIMULASI TIDAK AKTIF");status.setTextColor(muted);toast("Paparan simulasi dihentikan.");});
-        body.addView(stop);
-        TextView warning=txt("PENTING: Koordinat ialah anggaran kawasan dan belum disahkan. Aplikasi ini hanya memaparkan titik simulasi dalam MY GPS POINT; ia tidak mengubah GPS sistem atau lokasi aplikasi lain.",11,false);
-        warning.setTextColor(muted);warning.setPadding(0,dp(12),0,0);body.addView(warning);
-        scroll.addView(body);root.addView(scroll);setContentView(root);
-        String saved=prefs.getString("selected","");for(Site s:sites)if(s.name.equals(saved)){selected=s;showSelected();break;}
-    }
-    void showSelected(){details.setText("LOKASI DIPILIH\n"+selected.name+"\n"+selected.area+
-        "\n\nLATITUDE: "+selected.lat+"\nLONGITUDE: "+selected.lon+
-        "\n\nKOORDINAT ANGGARAN — PERLU PENGESAHAN");}
-    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+import android.app.*;import android.os.*;import android.content.*;import android.location.*;import android.provider.Settings;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.view.*;import android.widget.*;
+public class MainActivity extends Activity{
+ static class Site{String n,a;double lat,lon;Site(String n,String a,double x,double y){this.n=n;this.a=a;lat=x;lon=y;}public String toString(){return n+" • "+a;}}
+ Site[] sites={new Site("Tabika Perpaduan Kompleks F","Presint 1",2.9350,101.6910),new Site("Tabika Perpaduan Apartment 5R1","Presint 5",2.8950,101.6760),new Site("Tabika Perpaduan Presint 8 Sentral","Presint 8",2.9430,101.6780),new Site("Tabika Perpaduan Apartment Fasa 8","Presint 9",2.9440,101.6900),new Site("Tabika Perpaduan Jalan K","Presint 11",2.9440,101.7000),new Site("Tabika Perpaduan Apartment 15-12B","Presint 15",2.9280,101.7040),new Site("Tabika Perpaduan Apartment Presint 16","Presint 16",2.9269,101.6705),new Site("Tabika Perpaduan Apartment 18R12","Presint 18",2.9250,101.7040),new Site("Tabika Perpaduan Apartment 18R13","Presint 18",2.9255,101.7060),new Site("Tabika Perpaduan Apartment 14-7","Presint 14",2.9250,101.6950)};
+ int bg=0xff0b1425,panel=0xff172943,muted=0xffa9bad0;LocationManager lm;Site chosen;TextView info,status;Button on,off;boolean active;
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
+ TextView t(String s,int z,int c,boolean bold){TextView v=new TextView(this);v.setText(s);v.setTextSize(z);v.setTextColor(c);if(bold)v.setTypeface(null,1);return v;}
+ LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+ void gap(LinearLayout l,View v,int h){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,h<0?h:dp(h));p.bottomMargin=dp(12);l.addView(v,p);}
+ Button btn(String s,int c){Button b=new Button(this);b.setText(s);b.setTextColor(-1);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(null,1);b.setBackground(shape(c,15));return b;}
+ public void onCreate(Bundle b){super.onCreate(b);lm=(LocationManager)getSystemService(LOCATION_SERVICE);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+ LinearLayout root=col();root.setBackgroundColor(bg);ScrollView sc=new ScrollView(this);LinearLayout body=col();body.setPadding(dp(18),dp(20),dp(18),dp(28));
+ body.addView(t("⌖  MY GPS POINT",26,0xfff4f8ff,true));body.addView(t("ANDROID MOCK LOCATION  •  PUTRAJAYA",10,0xff58cbe2,true));TextView intro=t("Pilih lokasi Tabika untuk ujian lokasi pada telefon Android.",14,muted,false);intro.setPadding(0,dp(12),0,dp(16));body.addView(intro);
+ LinearLayout map=col();map.setPadding(dp(15),dp(14),dp(15),dp(14));map.setBackground(shape(0xff203d59,20));map.addView(t("PETA PRATONTON",11,0xffd1e3f5,true));TextView mapText=t("╱     ╲       ╱\n     ●\n╲       ╱      ╲",24,0xff70dfbb,true);mapText.setGravity(Gravity.CENTER);map.addView(mapText,new LinearLayout.LayoutParams(-1,dp(100)));map.addView(t("Ilustrasi sahaja — bukan peta navigasi sebenar",10,muted,false));gap(body,map,-2);
+ body.addView(t("1  PILIH LOKASI TABIKA",12,0xffa9bad0,true));AutoCompleteTextView search=new AutoCompleteTextView(this);search.setSingleLine(true);search.setHint("Cari nama Tabika / Presint");search.setTextColor(-1);search.setHintTextColor(muted);search.setPadding(dp(14),0,dp(14),0);search.setBackground(shape(panel,14));String[] names=new String[sites.length];for(int i=0;i<sites.length;i++)names[i]=sites[i].toString();search.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names));search.setThreshold(0);gap(body,search,52);search.setOnClickListener(v->search.showDropDown());search.setOnItemClickListener((p,v,pos,id)->{chosen=sites[pos];info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+chosen.lat+"\nLONGITUDE  "+chosen.lon+"\n\nKOORDINAT ANGGARAN — BELUM DISAHKAN");});
+ body.addView(t("2  KOORDINAT DIPILIH",12,0xffa9bad0,true));info=t("Belum pilih lokasi. Sila cari nama Tabika.",14,muted,false);info.setPadding(dp(15),dp(15),dp(15),dp(15));info.setBackground(shape(panel,18));gap(body,info,-2);
+ body.addView(t("3  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  TIDAK AKTIF",13,muted,true);gap(body,status,-2);
+ TextView note=t("Apabila aktif, aplikasi lain yang meminta lokasi Android mungkin menerima koordinat simulasi ini. Gunakan untuk ujian aplikasi sahaja.",12,muted,false);gap(body,note,-2);
+ on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
+ Button dev=btn("BUKA DEVELOPER OPTIONS",0xff354b69);gap(body,dev,50);dev.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Tetapan tidak dapat dibuka.");}});
+ LinearLayout warn=col();warn.setPadding(dp(14),dp(14),dp(14),dp(14));warn.setBackground(shape(0xff3c3022,16));warn.addView(t("⚠  NOTIS PENTING",12,0xffffc477,true));warn.addView(t("1. Pilih MY GPS POINT dalam Developer Options > Select mock location app.\n2. Aktifkan untuk ujian sahaja.\n3. Tekan HENTIKAN selepas selesai.\n4. Koordinat Tabika ialah anggaran dan perlu disahkan.",11,0xffffdfb5,false));gap(body,warn,-2);
+ TextView footer=t("MY GPS POINT  •  LOCATION TESTING TOOL",10,muted,true);footer.setGravity(Gravity.CENTER);body.addView(footer);sc.addView(body);root.addView(sc);setContentView(root);
+ }
+ void startMock(){if(chosen==null){toast("Pilih Tabika dahulu.");return;}try{try{lm.removeTestProvider(LocationManager.GPS_PROVIDER);}catch(Exception e){}lm.addTestProvider(LocationManager.GPS_PROVIDER,false,true,false,false,true,true,true,android.location.Criteria.POWER_MEDIUM,android.location.Criteria.ACCURACY_FINE);lm.setTestProviderEnabled(LocationManager.GPS_PROVIDER,true);Location x=new Location(LocationManager.GPS_PROVIDER);x.setLatitude(chosen.lat);x.setLongitude(chosen.lon);x.setAccuracy(8);x.setTime(System.currentTimeMillis());x.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());lm.setTestProviderLocation(LocationManager.GPS_PROVIDER,x);active=true;status.setText("●  MOCK LOCATION AKTIF — "+chosen.a);status.setTextColor(0xff71e2b0);on.setEnabled(false);on.setAlpha(.4f);off.setEnabled(true);off.setAlpha(1);toast("Mock Location aktif untuk ujian.");}catch(SecurityException e){status.setText("●  BELUM DIBENARKAN");status.setTextColor(0xffffbd72);toast("Pilih MY GPS POINT dalam Developer Options > Select mock location app.");}catch(Exception e){toast("Gagal aktif: "+e.getMessage());}}
+ void stopMock(){try{lm.setTestProviderEnabled(LocationManager.GPS_PROVIDER,false);lm.removeTestProvider(LocationManager.GPS_PROVIDER);}catch(Exception e){}active=false;if(status!=null){status.setText("●  TIDAK AKTIF");status.setTextColor(muted);}if(on!=null){on.setEnabled(true);on.setAlpha(1);}if(off!=null){off.setEnabled(false);off.setAlpha(.4f);}toast("Mock Location dihentikan.");}
+ protected void onDestroy(){if(active)stopMock();super.onDestroy();}void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
