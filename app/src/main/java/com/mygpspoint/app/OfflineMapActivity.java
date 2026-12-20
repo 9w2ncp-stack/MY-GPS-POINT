@@ -23,7 +23,8 @@ import org.mapsforge.map.rendertheme.internal.MapsforgeThemes;
 import org.mapsforge.core.model.LatLong;
 import java.io.File;
 import java.io.InputStream;
-import java.io.FileOutputStream;\nimport java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.FileInputStream;
 
 public class OfflineMapActivity extends Activity {
     private static final int PICK_MAP = 4102;
@@ -88,7 +89,12 @@ public class OfflineMapActivity extends Activity {
         coordinateText.setTextSize(14);
         coordinateText.setPadding(8,12,8,12);
         coordinateText.setText("Point pilihan: 3.139000, 101.686900\nSentuh peta untuk memilih point.");
-        root.addView(coordinateText);\n        TextView credit = new TextView(this);\n        credit.setText("Data peta: © OpenStreetMap contributors • ODbL");\n        credit.setTextColor(Color.LTGRAY);\n        credit.setTextSize(10);\n        root.addView(credit);
+        root.addView(coordinateText);
+        TextView credit = new TextView(this);
+        credit.setText("Data peta: © OpenStreetMap contributors • ODbL");
+        credit.setTextColor(Color.LTGRAY);
+        credit.setTextSize(10);
+        root.addView(credit);
 
         Button useBtn = new Button(this);
         useBtn.setText("GUNA POINT INI");
@@ -103,8 +109,8 @@ public class OfflineMapActivity extends Activity {
             finish();
         });
         setContentView(root);
-        mapView.getModel().mapViewPosition.setCenter(selected);
-        mapView.getModel().mapViewPosition.setZoomLevel((byte) 6);
+        mapView.setCenter(selected);
+        mapView.setZoomLevel((byte) 6);
         mapView.setOnTouchListener((v,event) -> {
             if(event.getAction()==MotionEvent.ACTION_UP && mapView.getWidth()>0) {
                 try {
@@ -144,9 +150,9 @@ public class OfflineMapActivity extends Activity {
 
     private void openMapFile(File file) {
         try {
-            if(renderer!=null) { mapView.getLayerManager().getLayers().remove(renderer); renderer.onDestroy(); }
-            if(tileCache!=null) tileCache.destroy();
-            MapDataStore store=new MapFile(file);
+            if(renderer!=null) { mapView.getLayerManager().getLayers().remove(renderer); }
+            
+            MapDataStore store=new MapFile(new FileInputStream(file));
             tileCache=AndroidUtil.createTileCache(this,"malaysia-map-cache",
                 mapView.getModel().displayModel.getTileSize(),1f,
                 mapView.getModel().frameBufferModel.getOverdrawFactor());
@@ -161,11 +167,7 @@ public class OfflineMapActivity extends Activity {
         }
     }
 
-    @Override protected void onResume(){super.onResume();if(mapView!=null)mapView.onResume();}
-    @Override protected void onPause(){if(mapView!=null)mapView.onPause();super.onPause();}
     @Override protected void onDestroy(){
-        if(renderer!=null)renderer.onDestroy();
-        if(tileCache!=null)tileCache.destroy();
         if(mapView!=null)mapView.destroyAll();
         super.onDestroy();
     }
