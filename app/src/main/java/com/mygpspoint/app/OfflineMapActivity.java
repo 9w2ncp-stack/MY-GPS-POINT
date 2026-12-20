@@ -159,8 +159,8 @@ public class OfflineMapActivity extends Activity {
             renderer=new TileRendererLayer(tileCache,store,mapView.getModel().mapViewPosition,AndroidGraphicFactory.INSTANCE);
             renderer.setXmlRenderTheme(MapsforgeThemes.DEFAULT);
             mapView.getLayerManager().getLayers().add(renderer);
-            mapView.getModel().mapViewPosition.setCenter(selected);
-            mapView.getModel().mapViewPosition.setZoomLevel((byte) 6);
+            mapView.setCenter(selected);
+            mapView.setZoomLevel((byte) 6);
             Toast.makeText(this,"Peta offline berjaya dimuatkan.",Toast.LENGTH_LONG).show();
         } catch(Exception e) {
             Toast.makeText(this,"Fail peta tidak serasi: "+e.getMessage(),Toast.LENGTH_LONG).show();
