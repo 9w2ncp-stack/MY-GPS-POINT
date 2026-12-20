@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/offline-malaysia-manual-point" ]
 jobs:
   build:
     runs-on: ubuntu-latest
