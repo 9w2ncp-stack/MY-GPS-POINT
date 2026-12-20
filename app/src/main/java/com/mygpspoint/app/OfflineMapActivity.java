@@ -51,11 +51,19 @@ public class OfflineMapActivity extends Activity {
         root.addView(title);
 
         TextView help = new TextView(this);
-        help.setText("Import fail peta Malaysia (.map) sekali. Selepas dimuatkan, peta boleh digunakan tanpa internet.");
+        help.setText("1. Muat turun format Mapsforge .map untuk Malaysia, Singapura dan Brunei. 2. Import fail di sini. 3. Selepas berjaya dimuatkan, pilih point terus pada peta tanpa internet. Data peta boleh bersaiz besar.");
         help.setTextColor(Color.LTGRAY);
         help.setPadding(0,8,0,12);
         root.addView(help);
 
+        Button downloadBtn = new Button(this);
+        downloadBtn.setText("DAPATKAN DATA PETA MALAYSIA");
+        downloadBtn.setAllCaps(false);
+        root.addView(downloadBtn);
+        downloadBtn.setOnClickListener(v -> {
+            Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse("https://download3.bbbike.org/osm/region/asia/malaysia-singapore-brunei/"));
+            startActivity(browser);
+        });
         Button importBtn = new Button(this);
         importBtn.setText("IMPORT FAIL PETA (.MAP)");
         importBtn.setAllCaps(false);
@@ -80,7 +88,7 @@ public class OfflineMapActivity extends Activity {
         coordinateText.setTextSize(14);
         coordinateText.setPadding(8,12,8,12);
         coordinateText.setText("Point pilihan: 3.139000, 101.686900\nSentuh peta untuk memilih point.");
-        root.addView(coordinateText);
+        root.addView(coordinateText);\n        TextView credit = new TextView(this);\n        credit.setText("Data peta: © OpenStreetMap contributors • ODbL");\n        credit.setTextColor(Color.LTGRAY);\n        credit.setTextSize(10);\n        root.addView(credit);
 
         Button useBtn = new Button(this);
         useBtn.setText("GUNA POINT INI");
