@@ -5,3 +5,5 @@ Build v1.4 diagnostics verification
 GPS map accuracy upgrade: live location, reported accuracy radius, and online map result handling.
 
 Fix selected point detail line breaks (render real new lines instead of literal slash-n).
+
+GPS lock repair: fresh GPS_PROVIDER only, discard stale/network fixes, require 3 stable accurate fixes, prevent using unverified initial point.
