@@ -32,12 +32,13 @@ public class MainActivity extends Activity{
  Button mapBtn=btn("PETA OFFLINE MALAYSIA  •  PILIH POINT",0xff354b69);gap(body,mapBtn,52);mapBtn.setOnClickListener(v->{Intent i=new Intent(this,OfflineMapActivity.class);startActivityForResult(i,4102);});
  Button onlineBtn=btn("PETA ONLINE • CARI TEMPAT & DRAG PIN",0xff087f8c);gap(body,onlineBtn,52);onlineBtn.setOnClickListener(v->{Intent i=new Intent(this,OnlineMapActivity.class);startActivityForResult(i,4103);});
  Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(body,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
+ Button settings=btn("TETAPAN MOCK GPS • ACCURACY / ALTITUDE / BEARING",0xff354b69);gap(body,settings,50);settings.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
  body.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  UJIAN MOCK TIDAK AKTIF",13,muted,true);gap(body,status,-2);
  TextView note=t("Mod ujian ini menghantar satu bacaan lokasi simulasi kepada GPS provider. Ia bukan siaran berterusan dan tidak menjamin aplikasi lain menggunakan koordinat tersebut. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(body,note,-2);
  on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
  Button dev=btn("BUKA DEVELOPER OPTIONS",0xff354b69);gap(body,dev,50);dev.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Tetapan tidak dapat dibuka.");}});
  LinearLayout warn=col();warn.setPadding(dp(14),dp(14),dp(14),dp(14));warn.setBackground(shape(0xff3c3022,16));warn.addView(t("⚠  NOTIS PENTING",12,0xffffc477,true));warn.addView(t("1. Pilih MY GPS POINT dalam Developer Options > Select mock location app.\n2. Aktifkan untuk ujian sahaja.\n3. Tekan HENTIKAN selepas selesai.\n4. Koordinat Tabika ialah anggaran dan perlu disahkan.",11,0xffffdfb5,false));gap(body,warn,-2);
- TextView footer=t("MY GPS POINT  •  LOCATION TESTING TOOL",10,muted,true);footer.setGravity(Gravity.CENTER);body.addView(footer);sc.addView(body);root.addView(sc);setContentView(root);restoreSelectedPoint();if(skippedSavedPoints>0)toast(skippedSavedPoints+" rekod point rosak atau koordinat tidak sah telah diketepikan.");
+ TextView footer=t("MY GPS POINT  •  LOCATION TESTING TOOL",10,muted,true);footer.setGravity(Gravity.CENTER);body.addView(footer);sc.addView(body);root.addView(sc);setContentView(root);restoreSelectedPoint();syncMockUi();if(skippedSavedPoints>0)toast(skippedSavedPoints+" rekod point rosak atau koordinat tidak sah telah diketepikan.");
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);
  if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&requestCode==4201){writePointsBackup(data.getData());return;}
@@ -54,7 +55,31 @@ public class MainActivity extends Activity{
  void saveChosenPoint(){if(chosen==null){toast("Pilih lokasi dahulu sebelum simpan.");return;}if(!validCoordinates(chosen.lat,chosen.lon)){toast("Koordinat point tidak sah. Sila pilih lokasi semula.");return;}for(Site s:savedPoints){if(Math.abs(s.lat-chosen.lat)<0.0000001&&Math.abs(s.lon-chosen.lon)<0.0000001){toast("Koordinat ini sudah ada dalam senarai.");return;}}savedPoints.add(new Site(chosen.n,chosen.a,chosen.lat,chosen.lon));persistSavedPoints();toast("Point berjaya disimpan dalam telefon.");}
  void showSavedPoints(){if(savedPoints.isEmpty()){new AlertDialog.Builder(this).setTitle("Point Tersimpan").setMessage("Belum ada point disimpan. Pilih lokasi atau tambah point manual, kemudian tekan SIMPAN POINT DIPILIH.").setPositiveButton("TUTUP",null).show();return;}LinearLayout list=col();list.setPadding(dp(12),dp(8),dp(12),dp(8));ScrollView scroll=new ScrollView(this);scroll.addView(list);AlertDialog dialog=new AlertDialog.Builder(this).setTitle("POINT TERSIMPAN ("+savedPoints.size()+")").setView(scroll).setNegativeButton("TUTUP",null).create();for(int i=0;i<savedPoints.size();i++){final int index=i;Site s=savedPoints.get(i);LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(8),dp(8),dp(8),dp(8));row.setBackground(shape(panel,12));TextView label=t(s.n+"\n"+s.a+"\n"+String.format(java.util.Locale.US,"%.6f, %.6f",s.lat,s.lon),13,-1,true);row.addView(label);LinearLayout actions=new LinearLayout(this);Button choose=btn("PILIH",0xff087f8c);Button delete=btn("PADAM",0xff8b3544);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(44),1);ap.rightMargin=dp(5);actions.addView(choose,ap);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1);bp.leftMargin=dp(5);actions.addView(delete,bp);row.addView(actions);choose.setOnClickListener(v->{setChosen(s);info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+chosen.lat+"\nLONGITUDE  "+chosen.lon+"\n\nPOINT TERSIMPAN");dialog.dismiss();toast("Point tersimpan dipilih.");});delete.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Padam point?").setMessage("Padam "+s.n+" daripada senarai tersimpan?").setNegativeButton("BATAL",null).setPositiveButton("PADAM",(d,w)->{savedPoints.remove(index);persistSavedPoints();dialog.dismiss();showSavedPoints();}).show());LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(8);list.addView(row,rp);}dialog.show();}
  void openMap(){if(chosen==null){toast("Pilih lokasi Tabika dahulu.");return;}String label=android.net.Uri.encode(chosen.n+" "+chosen.a);android.net.Uri uri=android.net.Uri.parse("geo:"+chosen.lat+","+chosen.lon+"?q="+chosen.lat+","+chosen.lon+"("+label+")");Intent intent=new Intent(Intent.ACTION_VIEW,uri);try{startActivity(intent);}catch(Exception e){toast("Tiada aplikasi peta tersedia pada telefon.");}}
- void startMock(){if(chosen==null){toast("Pilih Tabika dahulu.");return;}if(!validCoordinates(chosen.lat,chosen.lon)){toast("Koordinat tidak sah. Mock Location tidak diaktifkan.");return;}try{try{lm.removeTestProvider(LocationManager.GPS_PROVIDER);}catch(Exception e){}lm.addTestProvider(LocationManager.GPS_PROVIDER,false,true,false,false,true,true,true,android.location.Criteria.POWER_MEDIUM,android.location.Criteria.ACCURACY_FINE);lm.setTestProviderEnabled(LocationManager.GPS_PROVIDER,true);Location x=new Location(LocationManager.GPS_PROVIDER);x.setLatitude(chosen.lat);x.setLongitude(chosen.lon);x.setAccuracy(8);x.setTime(System.currentTimeMillis());x.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());lm.setTestProviderLocation(LocationManager.GPS_PROVIDER,x);active=true;status.setText("●  SATU BACAAN MOCK DIHANTAR — "+chosen.a);status.setTextColor(0xff71e2b0);on.setEnabled(false);on.setAlpha(.4f);off.setEnabled(true);off.setAlpha(1);toast("Satu bacaan mock dihantar. Aplikasi lain mungkin terus menggunakan sumber lokasi berbeza.");}catch(SecurityException e){status.setText("●  BELUM DIBENARKAN");status.setTextColor(0xffffbd72);toast("Pilih MY GPS POINT dalam Developer Options > Select mock location app.");}catch(Exception e){toast("Gagal aktif: "+e.getMessage());}}
- void stopMock(){try{lm.setTestProviderEnabled(LocationManager.GPS_PROVIDER,false);lm.removeTestProvider(LocationManager.GPS_PROVIDER);}catch(Exception e){}active=false;if(status!=null){status.setText("●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(muted);}if(on!=null){on.setEnabled(true);on.setAlpha(1);}if(off!=null){off.setEnabled(false);off.setAlpha(.4f);}toast("Mock Location dihentikan.");}
- protected void onDestroy(){if(active)stopMock();super.onDestroy();}void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+ void startMock(){
+ if(chosen==null){toast("Pilih lokasi dahulu.");return;}
+ if(!validCoordinates(chosen.lat,chosen.lon)){toast("Koordinat tidak sah.");return;}
+ try{
+ Intent i=new Intent(this,MockLocationService.class);
+ i.setAction(MockLocationService.ACTION_START);
+ i.putExtra("latitude",chosen.lat);i.putExtra("longitude",chosen.lon);
+ i.putExtra("label",chosen.n);
+ if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+ active=true;syncMockUi();
+ toast("Mock GPS berterusan dimulakan. Notifikasi akan kekal sehingga dihentikan.");
+ }catch(Exception e){active=false;syncMockUi();toast("Gagal memulakan Mock GPS: "+e.getMessage());}
+ }
+ void stopMock(){
+ stopService(new Intent(this,MockLocationService.class));
+ active=false;
+ getSharedPreferences("mock_runtime",MODE_PRIVATE).edit().putBoolean("active",false).apply();
+ syncMockUi();
+ toast("Mock Location dihentikan.");
+ }
+ void syncMockUi(){
+ active=getSharedPreferences("mock_runtime",MODE_PRIVATE).getBoolean("active",false);
+ if(status!=null){status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF":"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
+ if(on!=null){on.setEnabled(!active);on.setAlpha(active?.4f:1f);}
+ if(off!=null){off.setEnabled(active);off.setAlpha(active?1f:.4f);}
+ }
+ protected void onDestroy(){super.onDestroy();}void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
