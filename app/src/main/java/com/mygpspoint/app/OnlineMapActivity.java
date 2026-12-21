@@ -42,6 +42,8 @@ public class OnlineMapActivity extends Activity {
     private LocationListener locationListener;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private GeoPoint selected = new GeoPoint(2.9264,101.6964);
+    private static final String MAP_STATE = "map_picker_state";
+    private double savedZoom = 13.0;
     private boolean selectedFromGps = false;
     private float selectedAccuracy = -1f;
     private Button usePointButton;
@@ -63,6 +65,7 @@ public class OnlineMapActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         locationManager = (LocationManager)getSystemService(LOCATION_SERVICE);
+        restoreMapSelection();
         Configuration.getInstance().load(getApplicationContext(),getSharedPreferences("osmdroid",MODE_PRIVATE));
         Configuration.getInstance().setUserAgentValue(getPackageName());
         Configuration.getInstance().setTileFileSystemCacheMaxBytes(80L*1024L*1024L);
@@ -113,7 +116,7 @@ public class OnlineMapActivity extends Activity {
         root.addView(note);
 
         setContentView(root);
-        map.getController().setZoom(13.0);
+        map.getController().setZoom(savedZoom);
         map.getController().setCenter(selected);
         map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
             @Override public boolean singleTapConfirmedHelper(GeoPoint point) {
@@ -133,6 +136,7 @@ public class OnlineMapActivity extends Activity {
             result.putExtra("point_lon",selected.getLongitude());
             result.putExtra("point_name",selectedFromGps?"Lokasi GPS semasa":"Point Peta Online");
             result.putExtra("point_accuracy",selectedAccuracy);
+            saveMapSelection();
             setResult(RESULT_OK,result);
             finish();
         });
@@ -189,6 +193,7 @@ public class OnlineMapActivity extends Activity {
         previousGoodFix=new Location(loc);
         selected=new GeoPoint(loc.getLatitude(),loc.getLongitude());
         selectedAccuracy=loc.getAccuracy();
+        saveMapSelection();
         selectedFromGps=false;
         map.getController().animateTo(selected);
         map.getController().setZoom(19.0);
@@ -227,6 +232,7 @@ public class OnlineMapActivity extends Activity {
                     if(found==null||found.isEmpty()){Toast.makeText(this,"Lokasi tidak ditemui. Cuba alamat lebih tepat.",Toast.LENGTH_LONG).show();return;}
                     android.location.Address a=found.get(0);
                     selected=new GeoPoint(a.getLatitude(),a.getLongitude());
+                    saveMapSelection();
                     selectedFromGps=false; selectedAccuracy=-1f; gpsLocked=false;
                     usePointButton.setEnabled(true); usePointButton.setAlpha(1f);
                     gpsStatus.setText("Point carian dipilih — bukan bacaan GPS semasa.");
@@ -240,6 +246,7 @@ public class OnlineMapActivity extends Activity {
 
     private void selectMapPoint(GeoPoint point) {
         selected=point;
+        saveMapSelection();
         selectedFromGps=false;
         selectedAccuracy=-1f;
         gpsLocked=false;
@@ -258,7 +265,7 @@ public class OnlineMapActivity extends Activity {
         pin.setOnMarkerDragListener(new Marker.OnMarkerDragListener(){
             @Override public void onMarkerDrag(Marker marker){}
             @Override public void onMarkerDragEnd(Marker marker){
-                selected=marker.getPosition(); selectedFromGps=false; selectedAccuracy=-1f; gpsLocked=false;
+                selected=marker.getPosition(); saveMapSelection(); selectedFromGps=false; selectedAccuracy=-1f; gpsLocked=false;
                 usePointButton.setEnabled(true); usePointButton.setAlpha(1f);
                 gpsStatus.setText("Pin dilaras secara manual — bukan bacaan GPS.");
                 clearAccuracy(); updateCoordinates();
@@ -281,6 +288,37 @@ public class OnlineMapActivity extends Activity {
     }
     private void clearAccuracy(){if(accuracyCircle!=null){map.getOverlays().remove(accuracyCircle);accuracyCircle=null;map.invalidate();}}
 
+    private void restoreMapSelection() {
+        android.content.SharedPreferences state=getSharedPreferences(MAP_STATE,MODE_PRIVATE);
+        android.content.SharedPreferences points=getSharedPreferences("gps_points",MODE_PRIVATE);
+        try {
+            String lat=state.getString("draft_lat",null), lon=state.getString("draft_lon",null);
+            if(lat==null||lon==null){lat=points.getString("selected_lat",null);lon=points.getString("selected_lon",null);}
+            if(lat!=null&&lon!=null){double la=Double.parseDouble(lat),lo=Double.parseDouble(lon);
+                if(la>=-90&&la<=90&&lo>=-180&&lo<=180&&!(la==0&&lo==0)) selected=new GeoPoint(la,lo);
+            }
+            savedZoom=Math.max(3.0,Math.min(21.0,(double)state.getFloat("zoom",13.0f)));
+        } catch(Exception ignored) { savedZoom=13.0; }
+    }
+
+    private void saveMapSelection() {
+        if(selected==null)return;
+        getSharedPreferences(MAP_STATE,MODE_PRIVATE).edit()
+            .putString("draft_lat",Double.toString(selected.getLatitude()))
+            .putString("draft_lon",Double.toString(selected.getLongitude())).apply();
+    }
+
+    private void saveMapViewport() {
+        if(map==null)return;
+        try {
+            GeoPoint center=(GeoPoint)map.getMapCenter();
+            getSharedPreferences(MAP_STATE,MODE_PRIVATE).edit()
+                .putFloat("center_lat",(float)center.getLatitude())
+                .putFloat("center_lon",(float)center.getLongitude())
+                .putFloat("zoom",(float)map.getZoomLevelDouble()).apply();
+        } catch(Exception ignored) { }
+    }
+
     private void updateCoordinates() {
         String accuracy=selectedAccuracy>=0?String.format(Locale.US,"\nKETEPATAN GPS ± %.1f meter",selectedAccuracy):"\nKetepatan GPS: tiada (point carian/manual)";
         coordinates.setText(String.format(Locale.US,"LATITUDE  %.6f     LONGITUDE  %.6f%s",selected.getLatitude(),selected.getLongitude(),accuracy));
@@ -291,6 +329,6 @@ public class OnlineMapActivity extends Activity {
         else if(requestCode==REQ_LOCATION)Toast.makeText(this,"Kebenaran lokasi tidak diberikan.",Toast.LENGTH_LONG).show();
     }
     @Override protected void onResume(){super.onResume();if(map!=null)map.onResume();}
-    @Override protected void onPause(){stopGpsUpdates();if(map!=null)map.onPause();super.onPause();}
+    @Override protected void onPause(){saveMapSelection();saveMapViewport();stopGpsUpdates();if(map!=null)map.onPause();super.onPause();}
     @Override protected void onDestroy(){stopGpsUpdates();executor.shutdownNow();if(map!=null)map.onDetach();super.onDestroy();}
 }
