@@ -1,1 +1,3 @@
 Trigger Android build for MY GPS POINT v1.2 online map feature.
+
+Build v1.4 diagnostics verification
