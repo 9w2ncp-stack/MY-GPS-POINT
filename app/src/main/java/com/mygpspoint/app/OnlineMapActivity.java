@@ -44,6 +44,7 @@ public class OnlineMapActivity extends Activity {
     private GeoPoint selected = new GeoPoint(2.9264,101.6964);
     private static final String MAP_STATE = "map_picker_state";
     private double savedZoom = 13.0;
+    private GeoPoint savedMapCenter;
     private boolean selectedFromGps = false;
     private float selectedAccuracy = -1f;
     private Button usePointButton;
@@ -117,7 +118,7 @@ public class OnlineMapActivity extends Activity {
 
         setContentView(root);
         map.getController().setZoom(savedZoom);
-        map.getController().setCenter(selected);
+        map.getController().setCenter(savedMapCenter!=null?savedMapCenter:selected);
         map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
             @Override public boolean singleTapConfirmedHelper(GeoPoint point) {
                 selectMapPoint(point);
@@ -298,6 +299,8 @@ public class OnlineMapActivity extends Activity {
                 if(la>=-90&&la<=90&&lo>=-180&&lo<=180&&!(la==0&&lo==0)) selected=new GeoPoint(la,lo);
             }
             savedZoom=Math.max(3.0,Math.min(21.0,(double)state.getFloat("zoom",13.0f)));
+            double centerLat=state.getFloat("center_lat",Float.NaN), centerLon=state.getFloat("center_lon",Float.NaN);
+            if(!Double.isNaN(centerLat)&&!Double.isNaN(centerLon)&&centerLat>=-90&&centerLat<=90&&centerLon>=-180&&centerLon<=180) savedMapCenter=new GeoPoint(centerLat,centerLon);
         } catch(Exception ignored) { savedZoom=13.0; }
     }
 
@@ -311,7 +314,7 @@ public class OnlineMapActivity extends Activity {
     private void saveMapViewport() {
         if(map==null)return;
         try {
-            GeoPoint center=(GeoPoint)map.getMapCenter();
+            org.osmdroid.api.IGeoPoint center=map.getMapCenter();
             getSharedPreferences(MAP_STATE,MODE_PRIVATE).edit()
                 .putFloat("center_lat",(float)center.getLatitude())
                 .putFloat("center_lon",(float)center.getLongitude())
