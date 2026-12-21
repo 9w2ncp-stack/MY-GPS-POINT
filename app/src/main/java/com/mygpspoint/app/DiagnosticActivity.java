@@ -125,13 +125,13 @@ public class DiagnosticActivity extends Activity {
     private String locationText(String provider, Location loc, int count) {
         long ageSeconds = Math.max(0,System.currentTimeMillis()-loc.getTime())/1000;
         String freshness = ageSeconds <= 15 ? "TERKINI" : (ageSeconds <= 60 ? "AGAK LAMA" : "LAMA / LAPUK");
-        return "PROVIDER: " + provider + "\\n" +
-            String.format(Locale.US,"Koordinat: %.6f, %.6f\\n",loc.getLatitude(),loc.getLongitude()) +
-            String.format(Locale.US,"Ketepatan: %.1f meter\\n",loc.hasAccuracy()?loc.getAccuracy():-1f) +
-            "Umur bacaan: " + ageSeconds + " saat (" + freshness + ")\\n" +
-            "Penanda mock: " + (isMock(loc)?"YA":"TIDAK / TIDAK DITANDAKAN") + "\\n" +
-            "Masa bacaan: " + DateFormat.format("dd MMM yyyy, HH:mm:ss",loc.getTime()) + "\\n" +
-            (count >= 0 ? "Kemas kini diterima semasa ujian: " + count + "\\n" : "");
+        return "PROVIDER: " + provider + "\n" +
+            String.format(Locale.US,"Koordinat: %.6f, %.6f\n",loc.getLatitude(),loc.getLongitude()) +
+            String.format(Locale.US,"Ketepatan: %.1f meter\n",loc.hasAccuracy()?loc.getAccuracy():-1f) +
+            "Umur bacaan: " + ageSeconds + " saat (" + freshness + ")\n" +
+            "Penanda mock: " + (isMock(loc)?"YA":"TIDAK / TIDAK DITANDAKAN") + "\n" +
+            "Masa bacaan: " + DateFormat.format("dd MMM yyyy, HH:mm:ss",loc.getTime()) + "\n" +
+            (count >= 0 ? "Kemas kini diterima semasa ujian: " + count + "\n" : "");
     }
 
     private void inspectLastKnown() {
@@ -140,24 +140,24 @@ public class DiagnosticActivity extends Activity {
             return;
         }
         StringBuilder out = new StringBuilder();
-        out.append("SEMAKAN LOKASI TERAKHIR\\n")
+        out.append("SEMAKAN LOKASI TERAKHIR\n")
            .append(DateFormat.format("dd MMM yyyy, HH:mm:ss",System.currentTimeMillis()))
-           .append("\\nAndroid ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\\n\\n");
+           .append("\nAndroid ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n\n");
         List<String> providers = manager.getProviders(true);
-        if (providers == null || providers.isEmpty()) out.append("Tiada provider lokasi aktif. Semak tetapan Location telefon.\\n");
+        if (providers == null || providers.isEmpty()) out.append("Tiada provider lokasi aktif. Semak tetapan Location telefon.\n");
         else for (String provider : providers) {
-            out.append("────────────────────\\n");
+            out.append("────────────────────\n");
             try {
                 Location loc = manager.getLastKnownLocation(provider);
-                if (loc == null) out.append("PROVIDER: ").append(provider).append("\\nLokasi terakhir: belum tersedia\\n");
+                if (loc == null) out.append("PROVIDER: ").append(provider).append("\nLokasi terakhir: belum tersedia\n");
                 else out.append(locationText(provider,loc,-1));
             } catch (SecurityException e) {
-                out.append("PROVIDER: ").append(provider).append("\\nAkses tidak dibenarkan.\\n");
+                out.append("PROVIDER: ").append(provider).append("\nAkses tidak dibenarkan.\n");
             } catch (Exception e) {
-                out.append("PROVIDER: ").append(provider).append("\\nRalat: ").append(e.getClass().getSimpleName()).append("\\n");
+                out.append("PROVIDER: ").append(provider).append("\nRalat: ").append(e.getClass().getSimpleName()).append("\n");
             }
         }
-        out.append("\\nNOTA: Lokasi terakhir bukan semestinya lokasi semasa. Provider yang tiada kemas kini tidak boleh dianggap gagal atau berjaya berdasarkan skrin ini sahaja.");
+        out.append("\nNOTA: Lokasi terakhir bukan semestinya lokasi semasa. Provider yang tiada kemas kini tidak boleh dianggap gagal atau berjaya berdasarkan skrin ini sahaja.");
         report.setText(out.toString());
     }
 
@@ -205,20 +205,20 @@ public class DiagnosticActivity extends Activity {
 
     private void renderLiveReport() {
         StringBuilder out = new StringBuilder();
-        out.append("UJIAN LANGSUNG — PEMERHATIAN SAHAJA\\n")
+        out.append("UJIAN LANGSUNG — PEMERHATIAN SAHAJA\n")
            .append(DateFormat.format("dd MMM yyyy, HH:mm:ss",System.currentTimeMillis()))
-           .append("\\n\\n");
-        if (latest.isEmpty()) out.append("Belum menerima kemas kini lokasi semasa ujian. Tunggu sehingga ujian tamat.\\n\\n");
+           .append("\n\n");
+        if (latest.isEmpty()) out.append("Belum menerima kemas kini lokasi semasa ujian. Tunggu sehingga ujian tamat.\n\n");
         for (String provider : counts.keySet()) {
-            out.append("────────────────────\\n");
+            out.append("────────────────────\n");
             Location loc = latest.get(provider);
-            if (loc == null) out.append("PROVIDER: ").append(provider).append("\\nBelum menerima kemas kini.\\n");
+            if (loc == null) out.append("PROVIDER: ").append(provider).append("\nBelum menerima kemas kini.\n");
             else out.append(locationText(provider,loc,counts.get(provider)));
         }
-        out.append("\\nPENTING\\n• Ini hanya memerhati kemas kini yang Android berikan kepada MY GPS POINT.\\n")
-           .append("• Provider GPS, Network dan Fused mungkin memberi hasil berbeza atau tidak tersedia.\\n")
-           .append("• Tiada kemas kini bukan bukti bahawa mock telah ditolak.\\n")
-           .append("• Penanda mock YA menunjukkan bacaan ditandakan sebagai simulasi oleh Android.\\n")
+        out.append("\nPENTING\n• Ini hanya memerhati kemas kini yang Android berikan kepada MY GPS POINT.\n")
+           .append("• Provider GPS, Network dan Fused mungkin memberi hasil berbeza atau tidak tersedia.\n")
+           .append("• Tiada kemas kini bukan bukti bahawa mock telah ditolak.\n")
+           .append("• Penanda mock YA menunjukkan bacaan ditandakan sebagai simulasi oleh Android.\n")
            .append("• Ujian ini tidak mengubah lokasi atau memintas semakan aplikasi lain.");
         report.setText(out.toString());
     }
