@@ -85,49 +85,49 @@ public class DiagnosticActivity extends Activity {
         }
         StringBuilder out = new StringBuilder();
         int mockFresh = 0, mockStale = 0, normalFresh = 0;
-        out.append("MASA SEMAKAN\\n").append(DateFormat.format("dd MMM yyyy, HH:mm:ss",System.currentTimeMillis())).append("\\n\\n");
-        out.append("PERANTI\\nAndroid ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\\n\\n");
+        out.append("MASA SEMAKAN\n").append(DateFormat.format("dd MMM yyyy, HH:mm:ss",System.currentTimeMillis())).append("\n\n");
+        out.append("PERANTI\nAndroid ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n\n");
         List<String> providers = manager.getProviders(true);
         if (providers == null || providers.isEmpty()) {
-            out.append("STATUS PROVIDER\\nTiada provider lokasi aktif dikesan. Semak tetapan Location telefon.\\n");
+            out.append("STATUS PROVIDER\nTiada provider lokasi aktif dikesan. Semak tetapan Location telefon.\n");
         } else {
             for (String provider : providers) {
-                out.append("PROVIDER: ").append(provider).append("\\n");
+                out.append("PROVIDER: ").append(provider).append("\n");
                 try {
                     Location loc = manager.getLastKnownLocation(provider);
                     if (loc == null) {
-                        out.append("  Lokasi terakhir: belum tersedia\\n\\n");
+                        out.append("  Lokasi terakhir: belum tersedia\n\n");
                         continue;
                     }
-                    out.append(String.format(Locale.US,"  Koordinat: %.6f, %.6f\\n",loc.getLatitude(),loc.getLongitude()));
-                    out.append(String.format(Locale.US,"  Ketepatan: %.1f meter\\n",loc.hasAccuracy()?loc.getAccuracy():-1f));
+                    out.append(String.format(Locale.US,"  Koordinat: %.6f, %.6f\n",loc.getLatitude(),loc.getLongitude()));
+                    out.append(String.format(Locale.US,"  Ketepatan: %.1f meter\n",loc.hasAccuracy()?loc.getAccuracy():-1f));
                     long age = Math.max(0,System.currentTimeMillis()-loc.getTime());
                     long ageSeconds = age / 1000;
-                    out.append("  Umur bacaan: ").append(ageSeconds).append(" saat\\n");
+                    out.append("  Umur bacaan: ").append(ageSeconds).append(" saat\n");
                     String freshness = ageSeconds <= 15 ? "TERKINI" : (ageSeconds <= 60 ? "AGAK LAMA" : "LAMA / LAPUK");
-                    out.append("  Status bacaan: ").append(freshness).append("\\n");
-                    out.append("  Masa lokasi: ").append(DateFormat.format("dd MMM yyyy, HH:mm:ss",loc.getTime())).append("\\n");
+                    out.append("  Status bacaan: ").append(freshness).append("\n");
+                    out.append("  Masa lokasi: ").append(DateFormat.format("dd MMM yyyy, HH:mm:ss",loc.getTime())).append("\n");
                     boolean mock = Build.VERSION.SDK_INT >= 31 ? loc.isMock() : loc.isFromMockProvider();
-                    out.append("  Penanda mock: ").append(mock?"YA":"TIDAK / TIDAK DITANDAKAN").append("\\n");
+                    out.append("  Penanda mock: ").append(mock?"YA":"TIDAK / TIDAK DITANDAKAN").append("\n");
                     if (mock && ageSeconds <= 60) mockFresh++;
                     else if (mock) mockStale++;
                     else if (ageSeconds <= 15) normalFresh++;
-                    out.append("\\n");
+                    out.append("\n");
                 } catch (SecurityException e) {
-                    out.append("  Tidak dibenarkan membaca provider ini.\\n\\n");
+                    out.append("  Tidak dibenarkan membaca provider ini.\n\n");
                 } catch (Exception e) {
-                    out.append("  Ralat bacaan: ").append(e.getClass().getSimpleName()).append("\\n\\n");
+                    out.append("  Ralat bacaan: ").append(e.getClass().getSimpleName()).append("\n\n");
                 }
             }
         }
-        out.append("RUMUSAN\\n");
-        out.append("Mock terkini (<=60 saat): ").append(mockFresh).append("\\n");
-        out.append("Mock lama (>60 saat): ").append(mockStale).append("\\n");
-        out.append("Bacaan biasa terkini (<=15 saat): ").append(normalFresh).append("\\n\\n");
-        if (mockFresh > 0) out.append("KEPUTUSAN: Android menyediakan sekurang-kurangnya satu bacaan mock yang masih baru.\\n\\n");
-        else if (mockStale > 0) out.append("KEPUTUSAN: Mock dikesan tetapi bacaannya sudah lama. Ia bukan bukti lokasi ujian semasa.\\n\\n");
-        else out.append("KEPUTUSAN: Tiada bacaan mock terkini dikesan dalam lokasi terakhir provider.\\n\\n");
-        out.append("PANDUAN\\n• Terkini: umur 15 saat atau kurang.\\n• Agak lama: 16 hingga 60 saat.\\n• Lama/lapuk: lebih 60 saat.\\n• Skrin ini membaca lokasi terakhir sahaja; ia tidak meminta kemas kini GPS secara langsung.\\n• Penanda mock bergantung pada versi Android dan provider.\\n• Keputusan ini untuk diagnostik MY GPS POINT, bukan pengesahan aplikasi lain atau Google Maps.");
+        out.append("RUMUSAN\n");
+        out.append("Mock terkini (<=60 saat): ").append(mockFresh).append("\n");
+        out.append("Mock lama (>60 saat): ").append(mockStale).append("\n");
+        out.append("Bacaan biasa terkini (<=15 saat): ").append(normalFresh).append("\n\n");
+        if (mockFresh > 0) out.append("KEPUTUSAN: Android menyediakan sekurang-kurangnya satu bacaan mock yang masih baru.\n\n");
+        else if (mockStale > 0) out.append("KEPUTUSAN: Mock dikesan tetapi bacaannya sudah lama. Ia bukan bukti lokasi ujian semasa.\n\n");
+        else out.append("KEPUTUSAN: Tiada bacaan mock terkini dikesan dalam lokasi terakhir provider.\n\n");
+        out.append("PANDUAN\n• Terkini: umur 15 saat atau kurang.\n• Agak lama: 16 hingga 60 saat.\n• Lama/lapuk: lebih 60 saat.\n• Skrin ini membaca lokasi terakhir sahaja; ia tidak meminta kemas kini GPS secara langsung.\n• Penanda mock bergantung pada versi Android dan provider.\n• Keputusan ini untuk diagnostik MY GPS POINT, bukan pengesahan aplikasi lain atau Google Maps.");
         report.setText(out.toString());
     }
 
