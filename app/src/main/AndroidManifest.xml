@@ -4,7 +4,6 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application android:allowBackup="false" android:label="MY GPS POINT" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
         <service android:name=".MockLocationService" android:exported="false" android:foregroundServiceType="location" /><activity android:name=".SettingsActivity" android:exported="false" /><activity android:name=".DiagnosticActivity" android:exported="false" /><activity android:name=".OnlineMapActivity" android:exported="false" />
-        <activity android:name=".OfflineMapActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
