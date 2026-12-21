@@ -10,6 +10,8 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.Handler;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
@@ -40,6 +42,16 @@ public class OnlineMapActivity extends Activity {
     private GeoPoint selected = new GeoPoint(2.9264,101.6964);
     private boolean selectedFromGps = false;
     private float selectedAccuracy = -1f;
+    private Button usePointButton;
+    private TextView gpsStatus;
+    private int stableFixCount = 0;
+    private Location previousGoodFix;
+    private boolean gpsLocked = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable gpsTimeout = () -> {
+        stopGpsUpdates();
+        if (gpsStatus != null && !gpsLocked) gpsStatus.setText("GPS BELUM STABIL. Cuba kawasan terbuka dan tekan GPS semula.");
+    };
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
     private Button button(String label) {
@@ -77,6 +89,9 @@ public class OnlineMapActivity extends Activity {
 
         Button gps = button("DAPATKAN LOKASI GPS SAYA");
         root.addView(gps,new LinearLayout.LayoutParams(-1,dp(48)));
+        gpsStatus = new TextView(this); gpsStatus.setTextColor(0xffffd080); gpsStatus.setTextSize(12);
+        gpsStatus.setText("GPS belum dikunci. Point carian tidak dianggap sebagai lokasi semasa.");
+        root.addView(gpsStatus);
         map = new MapView(this);
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
@@ -87,8 +102,9 @@ public class OnlineMapActivity extends Activity {
         coordinates.setTextColor(Color.WHITE); coordinates.setTextSize(13);
         coordinates.setPadding(dp(6),dp(8),dp(6),dp(8));
         root.addView(coordinates);
-        Button use = button("GUNA POINT INI");
-        root.addView(use,new LinearLayout.LayoutParams(-1,dp(48)));
+        usePointButton = button("GUNA POINT INI");
+        usePointButton.setEnabled(false); usePointButton.setAlpha(0.45f);
+        root.addView(usePointButton,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView note = new TextView(this);
         note.setText("GPS telefon memberi anggaran ketepatan dalam meter, bukan jaminan 100%. Bulatan menunjukkan anggaran ralat. Pin boleh diseret. Peta © OpenStreetMap contributors.");
         note.setTextColor(Color.LTGRAY); note.setTextSize(10);
@@ -102,7 +118,7 @@ public class OnlineMapActivity extends Activity {
         find.setOnClickListener(v -> searchPlace());
         search.setOnEditorActionListener((v,action,event) -> { searchPlace(); return true; });
         gps.setOnClickListener(v -> requestGps());
-        use.setOnClickListener(v -> {
+        usePointButton.setOnClickListener(v -> {
             Intent result = new Intent();
             result.putExtra("point_lat",selected.getLatitude());
             result.putExtra("point_lon",selected.getLongitude());
@@ -114,47 +130,78 @@ public class OnlineMapActivity extends Activity {
     }
 
     private void requestGps() {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},REQ_LOCATION);
             return;
         }
+        if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            gpsStatus.setText("GPS telefon tidak aktif. Hidupkan Location dan GPS berketepatan tinggi.");
+            Toast.makeText(this,"Aktifkan GPS telefon dahulu.",Toast.LENGTH_LONG).show();
+            return;
+        }
+        stopGpsUpdates();
+        stableFixCount=0; previousGoodFix=null; gpsLocked=false;
+        selectedFromGps=false; selectedAccuracy=-1f; clearAccuracy();
+        usePointButton.setEnabled(false); usePointButton.setAlpha(0.45f);
+        gpsStatus.setText("Mencari satelit GPS sebenar… Tunggu sehingga bacaan stabil.");
+        Toast.makeText(this,"Sedang mengunci GPS. Elakkan bergerak dan tunggu bacaan stabil.",Toast.LENGTH_LONG).show();
         try {
-            Location best=null;
-            for(String provider:locationManager.getProviders(true)) {
-                Location candidate=locationManager.getLastKnownLocation(provider);
-                if(candidate!=null && (best==null || candidate.getTime()>best.getTime())) best=candidate;
-            }
-            if(best!=null) applyGps(best);
-            Toast.makeText(this,"Sedang mendapatkan bacaan GPS yang lebih baharu…",Toast.LENGTH_LONG).show();
-            if(locationListener!=null) locationManager.removeUpdates(locationListener);
             locationListener=new LocationListener(){
-                @Override public void onLocationChanged(Location loc){applyGps(loc);}
+                @Override public void onLocationChanged(Location loc){ processGpsFix(loc); }
                 @Override public void onProviderEnabled(String provider){}
-                @Override public void onProviderDisabled(String provider){}
+                @Override public void onProviderDisabled(String provider){
+                    gpsStatus.setText("GPS dimatikan. Hidupkan semula Location.");
+                }
             };
-            if(locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER))
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,locationListener,Looper.getMainLooper());
-            else if(locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,2000L,0f,locationListener,Looper.getMainLooper());
-            else Toast.makeText(this,"Aktifkan Location/GPS pada telefon.",Toast.LENGTH_LONG).show();
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,locationListener,Looper.getMainLooper());
+            handler.postDelayed(gpsTimeout,60000L);
         } catch(SecurityException e) {
-            Toast.makeText(this,"Kebenaran lokasi diperlukan untuk membaca GPS.",Toast.LENGTH_LONG).show();
+            gpsStatus.setText("Kebenaran lokasi tepat diperlukan.");
+            Toast.makeText(this,"Benarkan akses lokasi tepat untuk MY GPS POINT.",Toast.LENGTH_LONG).show();
         } catch(Exception e) {
-            Toast.makeText(this,"Tidak dapat membaca GPS: "+e.getMessage(),Toast.LENGTH_LONG).show();
+            gpsStatus.setText("Gagal memulakan GPS: "+e.getMessage());
         }
     }
 
-    private void applyGps(Location loc) {
-        if(loc==null || isFinishing()) return;
+    private void processGpsFix(Location loc) {
+        if(loc==null || isFinishing() || gpsLocked) return;
+        long age=System.currentTimeMillis()-loc.getTime();
+        if(age<0 || age>10000L || !loc.hasAccuracy() || loc.getAccuracy()>30f) {
+            gpsStatus.setText("Bacaan GPS belum cukup tepat. Ketepatan semasa: "+
+                (loc.hasAccuracy()?String.format(Locale.US,"± %.1f m",loc.getAccuracy()):"belum diketahui")+
+                ". Menunggu bacaan lebih baik…");
+            return;
+        }
+        if(previousGoodFix!=null) {
+            float distance=previousGoodFix.distanceTo(loc);
+            if(distance<=20f) stableFixCount++;
+            else stableFixCount=1;
+        } else stableFixCount=1;
+        previousGoodFix=new Location(loc);
         selected=new GeoPoint(loc.getLatitude(),loc.getLongitude());
-        selectedFromGps=true;
-        selectedAccuracy=loc.hasAccuracy()?loc.getAccuracy():-1f;
+        selectedAccuracy=loc.getAccuracy();
+        selectedFromGps=false;
         map.getController().animateTo(selected);
-        map.getController().setZoom(18.0);
+        map.getController().setZoom(19.0);
         addOrMovePin(selected);
         drawAccuracy(selected,selectedAccuracy);
         updateCoordinates();
+        gpsStatus.setText("Bacaan GPS baik ± "+String.format(Locale.US,"%.1f",selectedAccuracy)+
+            " m • kestabilan "+stableFixCount+"/3");
+        if(stableFixCount>=3) {
+            gpsLocked=true; selectedFromGps=true;
+            usePointButton.setEnabled(true); usePointButton.setAlpha(1f);
+            gpsStatus.setText("GPS DIKUNCI ✓ • Ketepatan ± "+String.format(Locale.US,"%.1f",selectedAccuracy)+" meter");
+            stopGpsUpdates();
+        }
+    }
+
+    private void stopGpsUpdates() {
+        handler.removeCallbacks(gpsTimeout);
+        if(locationListener!=null) {
+            try { locationManager.removeUpdates(locationListener); } catch(Exception ignored) {}
+            locationListener=null;
+        }
     }
 
     private void searchPlace() {
@@ -171,7 +218,9 @@ public class OnlineMapActivity extends Activity {
                     if(found==null||found.isEmpty()){Toast.makeText(this,"Lokasi tidak ditemui. Cuba alamat lebih tepat.",Toast.LENGTH_LONG).show();return;}
                     android.location.Address a=found.get(0);
                     selected=new GeoPoint(a.getLatitude(),a.getLongitude());
-                    selectedFromGps=false; selectedAccuracy=-1f;
+                    selectedFromGps=false; selectedAccuracy=-1f; gpsLocked=false;
+                    usePointButton.setEnabled(true); usePointButton.setAlpha(1f);
+                    gpsStatus.setText("Point carian dipilih — bukan bacaan GPS semasa.");
                     clearAccuracy();
                     map.getController().animateTo(selected); map.getController().setZoom(17.0);
                     addOrMovePin(selected); updateCoordinates();
@@ -187,7 +236,9 @@ public class OnlineMapActivity extends Activity {
         pin.setOnMarkerDragListener(new Marker.OnMarkerDragListener(){
             @Override public void onMarkerDrag(Marker marker){}
             @Override public void onMarkerDragEnd(Marker marker){
-                selected=marker.getPosition(); selectedFromGps=false; selectedAccuracy=-1f;
+                selected=marker.getPosition(); selectedFromGps=false; selectedAccuracy=-1f; gpsLocked=false;
+                usePointButton.setEnabled(true); usePointButton.setAlpha(1f);
+                gpsStatus.setText("Pin dilaras secara manual — bukan bacaan GPS.");
                 clearAccuracy(); updateCoordinates();
             }
             @Override public void onMarkerDragStart(Marker marker){}
@@ -214,10 +265,10 @@ public class OnlineMapActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
         super.onRequestPermissionsResult(requestCode,permissions,results);
-        if(requestCode==REQ_LOCATION && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED)requestGps();
+        if(requestCode==REQ_LOCATION && results.length>0 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)requestGps();
         else if(requestCode==REQ_LOCATION)Toast.makeText(this,"Kebenaran lokasi tidak diberikan.",Toast.LENGTH_LONG).show();
     }
     @Override protected void onResume(){super.onResume();if(map!=null)map.onResume();}
-    @Override protected void onPause(){if(locationListener!=null){locationManager.removeUpdates(locationListener);locationListener=null;}if(map!=null)map.onPause();super.onPause();}
-    @Override protected void onDestroy(){executor.shutdownNow();if(locationListener!=null)locationManager.removeUpdates(locationListener);if(map!=null)map.onDetach();super.onDestroy();}
+    @Override protected void onPause(){stopGpsUpdates();if(map!=null)map.onPause();super.onPause();}
+    @Override protected void onDestroy(){stopGpsUpdates();executor.shutdownNow();if(map!=null)map.onDetach();super.onDestroy();}
 }
