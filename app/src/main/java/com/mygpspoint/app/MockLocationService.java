@@ -41,8 +41,8 @@ public class MockLocationService extends Service {
         altitudeEnabled=prefs.getBoolean("altitude",false);
         bearingEnabled=prefs.getBoolean("bearing",false);
         getSharedPreferences("mock_runtime",MODE_PRIVATE).edit()
-            .putBoolean("active",true).putDouble("latitude",latitude)
-            .putDouble("longitude",longitude).putString("label",label).apply();
+            .putBoolean("active",true).putString("latitude",Double.toString(latitude))
+            .putString("longitude",Double.toString(longitude)).putString("label",label).apply();
 
         startForegroundCompat();
         try{
