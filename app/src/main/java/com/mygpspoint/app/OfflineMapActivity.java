@@ -6,8 +6,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -30,18 +30,26 @@ public class OfflineMapActivity extends Activity {
     private static final int PICK_MAP = 4102;
     private MapView mapView;
     private TextView coordinateText;
+    private Button useBtn;
     private LatLong selected = new LatLong(3.1390, 101.6869);
     private TileCache tileCache;
     private TileRendererLayer renderer;
+    private boolean mapLoaded = false;
+    private boolean userMovedMap = false;
+
+    private int dp(int value) {
+        return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         AndroidGraphicFactory.createInstance(getApplication());
         getWindow().setStatusBarColor(Color.rgb(11,20,37));
         getWindow().setNavigationBarColor(Color.rgb(11,20,37));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(18,18,18,18);
+        root.setPadding(dp(14),dp(14),dp(14),dp(14));
         root.setBackgroundColor(Color.rgb(11,20,37));
 
         TextView title = new TextView(this);
@@ -52,9 +60,9 @@ public class OfflineMapActivity extends Activity {
         root.addView(title);
 
         TextView help = new TextView(this);
-        help.setText("1. Muat turun format Mapsforge .map untuk Malaysia, Singapura dan Brunei. 2. Import fail di sini. 3. Selepas berjaya dimuatkan, pilih point terus pada peta tanpa internet. Data peta boleh bersaiz besar.");
+        help.setText("Import fail peta Mapsforge (.map). Gerakkan peta sehingga lokasi sasaran berada tepat di bawah crosshair di tengah skrin. Koordinat akan dikemas kini selepas peta digerakkan.");
         help.setTextColor(Color.LTGRAY);
-        help.setPadding(0,8,0,12);
+        help.setPadding(0,dp(8),0,dp(12));
         root.addView(help);
 
         Button downloadBtn = new Button(this);
@@ -65,6 +73,7 @@ public class OfflineMapActivity extends Activity {
             Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse("https://download3.bbbike.org/osm/region/asia/malaysia-singapore-brunei/"));
             startActivity(browser);
         });
+
         Button importBtn = new Button(this);
         importBtn.setText("IMPORT FAIL PETA (.MAP)");
         importBtn.setAllCaps(false);
@@ -76,58 +85,93 @@ public class OfflineMapActivity extends Activity {
             startActivityForResult(i, PICK_MAP);
         });
 
+        FrameLayout mapFrame = new FrameLayout(this);
         mapView = new MapView(this);
         mapView.setBuiltInZoomControls(true);
-        mapView.setZoomLevelMin((byte) 4);
-        mapView.setZoomLevelMax((byte) 20);
+        mapView.setZoomLevelMin((byte)4);
+        mapView.setZoomLevelMax((byte)20);
+        mapFrame.addView(mapView, new FrameLayout.LayoutParams(-1,-1));
+
+        TextView crosshair = new TextView(this);
+        crosshair.setText("＋");
+        crosshair.setTextColor(0xffff4d4d);
+        crosshair.setTextSize(34);
+        crosshair.setTypeface(null,1);
+        crosshair.setGravity(Gravity.CENTER);
+        crosshair.setShadowLayer(dp(3),0,0,Color.WHITE);
+        FrameLayout.LayoutParams crossParams = new FrameLayout.LayoutParams(dp(52),dp(52),Gravity.CENTER);
+        mapFrame.addView(crosshair,crossParams);
+
         LinearLayout.LayoutParams mapParams = new LinearLayout.LayoutParams(-1,0,1);
-        mapParams.topMargin=10;
-        root.addView(mapView,mapParams);
+        mapParams.topMargin=dp(10);
+        root.addView(mapFrame,mapParams);
 
         coordinateText = new TextView(this);
         coordinateText.setTextColor(Color.WHITE);
         coordinateText.setTextSize(14);
-        coordinateText.setPadding(8,12,8,12);
-        coordinateText.setText("Point pilihan: 3.139000, 101.686900\nSentuh peta untuk memilih point.");
+        coordinateText.setPadding(dp(8),dp(12),dp(8),dp(12));
+        coordinateText.setText("Peta belum dimuatkan. Import fail peta dahulu.");
         root.addView(coordinateText);
+
         TextView credit = new TextView(this);
         credit.setText("Data peta: © OpenStreetMap contributors • ODbL");
         credit.setTextColor(Color.LTGRAY);
         credit.setTextSize(10);
         root.addView(credit);
 
-        Button useBtn = new Button(this);
-        useBtn.setText("GUNA POINT INI");
+        useBtn = new Button(this);
+        useBtn.setText("GUNA POINT DI TENGAH PETA");
         useBtn.setAllCaps(false);
+        useBtn.setEnabled(false);
+        useBtn.setAlpha(0.45f);
         root.addView(useBtn);
         useBtn.setOnClickListener(v -> {
+            if (!mapLoaded) {
+                Toast.makeText(this,"Import peta yang sah dahulu.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            updateCenterPoint();
             Intent result = new Intent();
-            result.putExtra("point_lat", selected.latitude);
-            result.putExtra("point_lon", selected.longitude);
-            result.putExtra("point_name", "Point Peta Offline");
+            result.putExtra("point_lat",selected.latitude);
+            result.putExtra("point_lon",selected.longitude);
+            result.putExtra("point_name","Point Peta Offline");
             setResult(RESULT_OK,result);
             finish();
         });
+
         setContentView(root);
         mapView.setCenter(selected);
-        mapView.setZoomLevel((byte) 6);
+        mapView.setZoomLevel((byte)6);
+
         mapView.setOnTouchListener((v,event) -> {
-            if(event.getAction()==MotionEvent.ACTION_UP && mapView.getWidth()>0) {
-                try {
-                    selected = mapView.getMapViewProjection().fromPixels((int)event.getX(),(int)event.getY());
-                    coordinateText.setText(String.format(java.util.Locale.US,
-                        "Point pilihan: %.6f, %.6f\nSentuh lokasi lain atau tekan GUNA POINT INI.",selected.latitude,selected.longitude));
-                } catch(Exception ignored) {}
+            if (event.getAction()==MotionEvent.ACTION_UP && mapLoaded) {
+                mapView.postDelayed(() -> {
+                    if (!isFinishing()) {
+                        userMovedMap=true;
+                        updateCenterPoint();
+                    }
+                },120);
             }
             return false;
         });
         loadSavedMap();
     }
 
+    private void updateCenterPoint() {
+        if (mapView==null || mapView.getWidth()<=0 || mapView.getHeight()<=0) return;
+        try {
+            selected=mapView.getMapViewProjection().fromPixels(mapView.getWidth()/2,mapView.getHeight()/2);
+            coordinateText.setText(String.format(java.util.Locale.US,
+                "POINT DI BAWAH CROSSHAIR\nLatitude: %.7f\nLongitude: %.7f\n\nGerakkan peta untuk melaras lokasi.",selected.latitude,selected.longitude));
+        } catch(Exception e) {
+            coordinateText.setText("Tidak dapat membaca koordinat tengah peta. Cuba gerakkan peta sekali lagi.");
+        }
+    }
+
     private void loadSavedMap() {
         File f = new File(getFilesDir(),"malaysia-offline.map");
         if(f.exists()) openMapFile(f);
-        else Toast.makeText(this,"Import fail peta Malaysia (.map) untuk mula.",Toast.LENGTH_LONG).show();
+        else Toast.makeText(this,"Import fail peta Malaysia (.map) untuk mula memilih point.",Toast.LENGTH_LONG).show();
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
@@ -136,13 +180,19 @@ public class OfflineMapActivity extends Activity {
             try {
                 Uri uri=data.getData();
                 File target=new File(getFilesDir(),"malaysia-offline.map");
-                InputStream in=getContentResolver().openInputStream(uri);
-                FileOutputStream out=new FileOutputStream(target);
-                byte[] buffer=new byte[65536]; int n;
-                while((n=in.read(buffer))>0) out.write(buffer,0,n);
-                in.close(); out.close();
+                try (InputStream in=getContentResolver().openInputStream(uri);
+                     FileOutputStream out=new FileOutputStream(target)) {
+                    if(in==null) throw new java.io.IOException("Fail sumber tidak dapat dibuka.");
+                    byte[] buffer=new byte[65536];
+                    int n;
+                    while((n=in.read(buffer))>0) out.write(buffer,0,n);
+                    out.flush();
+                }
                 openMapFile(target);
             } catch(Exception e) {
+                mapLoaded=false;
+                useBtn.setEnabled(false);
+                useBtn.setAlpha(0.45f);
                 Toast.makeText(this,"Tidak dapat membaca fail peta: "+e.getMessage(),Toast.LENGTH_LONG).show();
             }
         }
@@ -150,8 +200,11 @@ public class OfflineMapActivity extends Activity {
 
     private void openMapFile(File file) {
         try {
-            if(renderer!=null) { mapView.getLayerManager().getLayers().remove(renderer); }
-            
+            if(renderer!=null) {
+                mapView.getLayerManager().getLayers().remove(renderer);
+                renderer=null;
+            }
+            if(tileCache!=null) tileCache.destroy();
             MapDataStore store=new MapFile(new FileInputStream(file));
             tileCache=AndroidUtil.createTileCache(this,"malaysia-map-cache",
                 mapView.getModel().displayModel.getTileSize(),1f,
@@ -160,15 +213,23 @@ public class OfflineMapActivity extends Activity {
             renderer.setXmlRenderTheme(MapsforgeThemes.DEFAULT);
             mapView.getLayerManager().getLayers().add(renderer);
             mapView.setCenter(selected);
-            mapView.setZoomLevel((byte) 6);
-            Toast.makeText(this,"Peta offline berjaya dimuatkan.",Toast.LENGTH_LONG).show();
+            mapView.setZoomLevel((byte)12);
+            mapLoaded=true;
+            useBtn.setEnabled(true);
+            useBtn.setAlpha(1f);
+            mapView.post(this::updateCenterPoint);
+            Toast.makeText(this,"Peta offline berjaya dimuatkan. Crosshair tengah kini boleh digunakan.",Toast.LENGTH_LONG).show();
         } catch(Exception e) {
+            mapLoaded=false;
+            useBtn.setEnabled(false);
+            useBtn.setAlpha(0.45f);
             Toast.makeText(this,"Fail peta tidak serasi: "+e.getMessage(),Toast.LENGTH_LONG).show();
         }
     }
 
-    @Override protected void onDestroy(){
-        if(mapView!=null)mapView.destroyAll();
+    @Override protected void onDestroy() {
+        if(mapView!=null) mapView.destroyAll();
+        if(tileCache!=null) tileCache.destroy();
         super.onDestroy();
     }
 }
