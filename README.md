@@ -29,3 +29,9 @@ Peta offline menggunakan Mapsforge. Data peta bersumberkan OpenStreetMap; papark
 
 ## Ketepatan koordinat
 Koordinat 10 lokasi Tabika dalam versi awal ialah anggaran kawasan dan belum disahkan sebagai pintu masuk atau titik bangunan sebenar. Sahkan dengan sumber rasmi sebelum digunakan sebagai titik rujukan.
+
+
+## Online map (app v1.2)
+- Online OpenStreetMap view with automatic tile loading and local tile caching when internet is available.
+- Search a place or address, then drag the map pin to refine the exact point.
+- The existing Mapsforge offline map remains available separately; offline map data must be imported by the user.
