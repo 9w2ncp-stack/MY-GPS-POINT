@@ -34,7 +34,7 @@ public class MainActivity extends Activity{
  Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(body,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
  Button settings=btn("TETAPAN MOCK GPS • ACCURACY / ALTITUDE / BEARING",0xff354b69);gap(body,settings,50);settings.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
  body.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  UJIAN MOCK TIDAK AKTIF",13,muted,true);gap(body,status,-2);
- TextView note=t("Mod ujian ini menghantar satu bacaan lokasi simulasi kepada GPS provider. Ia bukan siaran berterusan dan tidak menjamin aplikasi lain menggunakan koordinat tersebut. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(body,note,-2);
+ TextView note=t("Mod ujian ini menghantar kemas kini lokasi simulasi secara berterusan melalui Fused Location Provider dan GPS provider apabila tersedia. Sokongan aplikasi lain bergantung pada cara aplikasi tersebut membaca lokasi. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(body,note,-2);
  on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
  Button dev=btn("BUKA DEVELOPER OPTIONS",0xff354b69);gap(body,dev,50);dev.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Tetapan tidak dapat dibuka.");}});
  LinearLayout warn=col();warn.setPadding(dp(14),dp(14),dp(14),dp(14));warn.setBackground(shape(0xff3c3022,16));warn.addView(t("⚠  NOTIS PENTING",12,0xffffc477,true));warn.addView(t("1. Pilih MY GPS POINT dalam Developer Options > Select mock location app.\n2. Aktifkan untuk ujian sahaja.\n3. Tekan HENTIKAN selepas selesai.\n4. Koordinat Tabika ialah anggaran dan perlu disahkan.",11,0xffffdfb5,false));gap(body,warn,-2);
@@ -90,7 +90,7 @@ public class MainActivity extends Activity{
  }
  void syncMockUi(){
  active=getSharedPreferences("mock_runtime",MODE_PRIVATE).getBoolean("active",false);
- if(status!=null){status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF":"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
+ if(status!=null){String provider=getSharedPreferences("mock_runtime",MODE_PRIVATE).getString("provider_status","");status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF"+(provider.isEmpty()?"":"\n"+provider):"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
  if(on!=null){on.setEnabled(!active);on.setAlpha(active?.4f:1f);}
  if(off!=null){off.setEnabled(active);off.setAlpha(active?1f:.4f);}
  }
