@@ -28,6 +28,7 @@ public class MainActivity extends Activity{
  Button savedList=btn("SENARAI POINT TERSIMPAN",0xff354b69);gap(body,savedList,50);savedList.setOnClickListener(v->showSavedPoints());
  Button mapBtn=btn("PETA OFFLINE MALAYSIA  •  PILIH POINT",0xff354b69);gap(body,mapBtn,52);mapBtn.setOnClickListener(v->{Intent i=new Intent(this,OfflineMapActivity.class);startActivityForResult(i,4102);});
  Button onlineBtn=btn("PETA ONLINE • CARI TEMPAT & DRAG PIN",0xff087f8c);gap(body,onlineBtn,52);onlineBtn.setOnClickListener(v->{Intent i=new Intent(this,OnlineMapActivity.class);startActivityForResult(i,4103);});
+ Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(body,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
  body.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  TIDAK AKTIF",13,muted,true);gap(body,status,-2);
  TextView note=t("Apabila aktif, aplikasi lain yang meminta lokasi Android mungkin menerima koordinat simulasi ini. Gunakan untuk ujian aplikasi sahaja.",12,muted,false);gap(body,note,-2);
  on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
