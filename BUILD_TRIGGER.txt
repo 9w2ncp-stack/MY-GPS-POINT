@@ -10,3 +10,5 @@ GPS lock repair: fresh GPS_PROVIDER only, discard stale/network fixes, require 3
 
 Diagnostics upgrade: classify last-known locations as current, aging, or stale; summarize fresh and stale mock markers; show location timestamp.
 Offline map point selection repair: centered crosshair, center-coordinate sampling after map gestures, and disable point confirmation until a valid offline map is loaded.
+
+MY GPS POINT v2.1: Fake GPS settings, continuous foreground mock provider, and runtime location permission guard. SharedPreferences coordinate persistence uses string storage for Android compatibility.
