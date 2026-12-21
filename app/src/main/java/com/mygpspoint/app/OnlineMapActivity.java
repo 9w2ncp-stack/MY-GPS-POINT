@@ -23,10 +23,12 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.osmdroid.config.Configuration;
+import org.osmdroid.events.MapEventsReceiver;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Polygon;
 
 public class OnlineMapActivity extends Activity {
@@ -106,13 +108,20 @@ public class OnlineMapActivity extends Activity {
         usePointButton.setEnabled(false); usePointButton.setAlpha(0.45f);
         root.addView(usePointButton,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView note = new TextView(this);
-        note.setText("GPS telefon memberi anggaran ketepatan dalam meter, bukan jaminan 100%. Bulatan menunjukkan anggaran ralat. Pin boleh diseret. Peta © OpenStreetMap contributors.");
+        note.setText("Sentuh mana-mana titik pada peta untuk meletakkan pin, atau seret pin untuk pelarasan halus. GPS telefon memberi anggaran ketepatan, bukan jaminan 100%. © OpenStreetMap contributors.");
         note.setTextColor(Color.LTGRAY); note.setTextSize(10);
         root.addView(note);
 
         setContentView(root);
         map.getController().setZoom(13.0);
         map.getController().setCenter(selected);
+        map.getOverlays().add(new MapEventsOverlay(new MapEventsReceiver() {
+            @Override public boolean singleTapConfirmedHelper(GeoPoint point) {
+                selectMapPoint(point);
+                return true;
+            }
+            @Override public boolean longPressHelper(GeoPoint point) { return false; }
+        }));
         addOrMovePin(selected);
         updateCoordinates();
         find.setOnClickListener(v -> searchPlace());
@@ -227,6 +236,19 @@ public class OnlineMapActivity extends Activity {
                 });
             } catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Carian gagal. Semak internet.",Toast.LENGTH_LONG).show());}
         });
+    }
+
+    private void selectMapPoint(GeoPoint point) {
+        selected=point;
+        selectedFromGps=false;
+        selectedAccuracy=-1f;
+        gpsLocked=false;
+        clearAccuracy();
+        addOrMovePin(selected);
+        updateCoordinates();
+        usePointButton.setEnabled(true);
+        usePointButton.setAlpha(1f);
+        gpsStatus.setText("Lokasi dipilih dengan sentuhan pada peta. Semak pin sebelum guna.");
     }
 
     private void addOrMovePin(GeoPoint point) {
