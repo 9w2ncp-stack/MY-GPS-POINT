@@ -9,3 +9,4 @@ Fix selected point detail line breaks (render real new lines instead of literal 
 GPS lock repair: fresh GPS_PROVIDER only, discard stale/network fixes, require 3 stable accurate fixes, prevent using unverified initial point.
 
 Diagnostics upgrade: classify last-known locations as current, aging, or stale; summarize fresh and stale mock markers; show location timestamp.
+Offline map point selection repair: centered crosshair, center-coordinate sampling after map gestures, and disable point confirmation until a valid offline map is loaded.
