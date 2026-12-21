@@ -3,6 +3,7 @@ package com.mygpspoint.app;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.content.Intent;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -78,6 +79,25 @@ public class DiagnosticActivity extends Activity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1,dp(44));
         sp.topMargin=dp(6);
         root.addView(stopButton,sp);
+
+        Button shareButton = new Button(this);
+        shareButton.setText("KONGSI LAPORAN DIAGNOSTIK");
+        shareButton.setAllCaps(false);
+        LinearLayout.LayoutParams sh = new LinearLayout.LayoutParams(-1,dp(44));
+        sh.topMargin=dp(6);
+        root.addView(shareButton,sh);
+        shareButton.setOnClickListener(v -> {
+            String text = report == null ? "" : report.getText().toString();
+            if (text.trim().isEmpty()) {
+                watchStatus.setText("Tiada laporan untuk dikongsi. Jalankan semakan dahulu.");
+                return;
+            }
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT,"Laporan Diagnostik MY GPS POINT");
+            send.putExtra(Intent.EXTRA_TEXT,text);
+            startActivity(Intent.createChooser(send,"Kongsi laporan diagnostik"));
+        });
 
         watchStatus = new TextView(this);
         watchStatus.setText("Ujian langsung belum dimulakan.");
