@@ -3,7 +3,7 @@ import android.app.*;import android.os.*;import android.content.*;import android
 public class MainActivity extends Activity{
  static class Site{String n,a;double lat,lon;Site(String n,String a,double x,double y){this.n=n;this.a=a;lat=x;lon=y;}public String toString(){return n+" • "+a;}}
  Site[] sites={new Site("Tabika Perpaduan Kompleks F","Presint 1",2.9350,101.6910),new Site("Tabika Perpaduan Apartment 5R1","Presint 5",2.8950,101.6760),new Site("Tabika Perpaduan Presint 8 Sentral","Presint 8",2.9430,101.6780),new Site("Tabika Perpaduan Apartment Fasa 8","Presint 9",2.9440,101.6900),new Site("Tabika Perpaduan Jalan K","Presint 11",2.9440,101.7000),new Site("Tabika Perpaduan Apartment 15-12B","Presint 15",2.9280,101.7040),new Site("Tabika Perpaduan Apartment Presint 16","Presint 16",2.9269,101.6705),new Site("Tabika Perpaduan Apartment 18R12","Presint 18",2.9250,101.7040),new Site("Tabika Perpaduan Apartment 18R13","Presint 18",2.9255,101.7060),new Site("Tabika Perpaduan Apartment 14-7","Presint 14",2.9250,101.6950)};
- int bg=0xff0b1425,panel=0xff172943,muted=0xffa9bad0;LocationManager lm;Site chosen;ArrayList<Site> savedPoints=new ArrayList<>();TextView info,status;Button on,off;boolean active;int skippedSavedPoints;
+ int bg=0xff0b1425,panel=0xff172943,muted=0xffa9bad0;LocationManager lm;Site chosen;ArrayList<Site> savedPoints=new ArrayList<>();TextView info,status;Button on,off;boolean active;int skippedSavedPoints;boolean pendingMockStart;static final int REQ_MOCK_PERMISSION=9101;
  boolean validCoordinates(double lat,double lon){return !Double.isNaN(lat)&&!Double.isInfinite(lat)&&!Double.isNaN(lon)&&!Double.isInfinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180&&!(lat==0.0&&lon==0.0);}
  int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
@@ -56,6 +56,11 @@ public class MainActivity extends Activity{
  void showSavedPoints(){if(savedPoints.isEmpty()){new AlertDialog.Builder(this).setTitle("Point Tersimpan").setMessage("Belum ada point disimpan. Pilih lokasi atau tambah point manual, kemudian tekan SIMPAN POINT DIPILIH.").setPositiveButton("TUTUP",null).show();return;}LinearLayout list=col();list.setPadding(dp(12),dp(8),dp(12),dp(8));ScrollView scroll=new ScrollView(this);scroll.addView(list);AlertDialog dialog=new AlertDialog.Builder(this).setTitle("POINT TERSIMPAN ("+savedPoints.size()+")").setView(scroll).setNegativeButton("TUTUP",null).create();for(int i=0;i<savedPoints.size();i++){final int index=i;Site s=savedPoints.get(i);LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(8),dp(8),dp(8),dp(8));row.setBackground(shape(panel,12));TextView label=t(s.n+"\n"+s.a+"\n"+String.format(java.util.Locale.US,"%.6f, %.6f",s.lat,s.lon),13,-1,true);row.addView(label);LinearLayout actions=new LinearLayout(this);Button choose=btn("PILIH",0xff087f8c);Button delete=btn("PADAM",0xff8b3544);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(44),1);ap.rightMargin=dp(5);actions.addView(choose,ap);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1);bp.leftMargin=dp(5);actions.addView(delete,bp);row.addView(actions);choose.setOnClickListener(v->{setChosen(s);info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+chosen.lat+"\nLONGITUDE  "+chosen.lon+"\n\nPOINT TERSIMPAN");dialog.dismiss();toast("Point tersimpan dipilih.");});delete.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Padam point?").setMessage("Padam "+s.n+" daripada senarai tersimpan?").setNegativeButton("BATAL",null).setPositiveButton("PADAM",(d,w)->{savedPoints.remove(index);persistSavedPoints();dialog.dismiss();showSavedPoints();}).show());LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=dp(8);list.addView(row,rp);}dialog.show();}
  void openMap(){if(chosen==null){toast("Pilih lokasi Tabika dahulu.");return;}String label=android.net.Uri.encode(chosen.n+" "+chosen.a);android.net.Uri uri=android.net.Uri.parse("geo:"+chosen.lat+","+chosen.lon+"?q="+chosen.lat+","+chosen.lon+"("+label+")");Intent intent=new Intent(Intent.ACTION_VIEW,uri);try{startActivity(intent);}catch(Exception e){toast("Tiada aplikasi peta tersedia pada telefon.");}}
  void startMock(){
+ if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+ pendingMockStart=true;
+ requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},REQ_MOCK_PERMISSION);
+ return;
+ }
  if(chosen==null){toast("Pilih lokasi dahulu.");return;}
  if(!validCoordinates(chosen.lat,chosen.lon)){toast("Koordinat tidak sah.");return;}
  try{
@@ -67,6 +72,14 @@ public class MainActivity extends Activity{
  active=true;syncMockUi();
  toast("Mock GPS berterusan dimulakan. Notifikasi akan kekal sehingga dihentikan.");
  }catch(Exception e){active=false;syncMockUi();toast("Gagal memulakan Mock GPS: "+e.getMessage());}
+ }
+ @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] results){
+ super.onRequestPermissionsResult(requestCode,permissions,results);
+ if(requestCode==REQ_MOCK_PERMISSION){
+ boolean granted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+ if(pendingMockStart&&granted){pendingMockStart=false;startMock();}
+ else{pendingMockStart=false;toast("Kebenaran lokasi diperlukan untuk menjalankan servis Mock GPS.");}
+ }
  }
  void stopMock(){
  stopService(new Intent(this,MockLocationService.class));
