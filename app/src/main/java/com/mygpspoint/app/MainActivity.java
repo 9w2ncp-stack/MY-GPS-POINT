@@ -90,7 +90,7 @@ public class MainActivity extends Activity{
  }
  void syncMockUi(){
  active=getSharedPreferences("mock_runtime",MODE_PRIVATE).getBoolean("active",false);
- if(status!=null){String provider=getSharedPreferences("mock_runtime",MODE_PRIVATE).getString("provider_status","");status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF"+(provider.isEmpty()?"":"\n"+provider):"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
+ if(status!=null){status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF":"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
  if(on!=null){on.setEnabled(!active);on.setAlpha(active?.4f:1f);}
  if(off!=null){off.setEnabled(active);off.setAlpha(active?1f:.4f);}
  }
