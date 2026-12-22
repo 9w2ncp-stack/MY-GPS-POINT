@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/offline-malaysia-manual-point", "upgrade/v1.4-diagnostics", "upgrade/v2.1-fakegps-settings", "upgrade/v2.2.1-tabika-5r1-coordinate", "upgrade/v2.3-osm-picker-cleanup", "upgrade/v2.4-map-persistence" ]
+    branches: [ "main", "feature/offline-malaysia-manual-point", "upgrade/v1.4-diagnostics", "upgrade/v2.1-fakegps-settings", "upgrade/v2.2.1-tabika-5r1-coordinate", "upgrade/v2.3-osm-picker-cleanup", "upgrade/v2.4-map-persistence", "upgrade/v2.5-aggressive-ui" ]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,5 +22,5 @@ jobs:
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: MY-GPS-POINT-v2.4-map-apk
+          name: MY-GPS-POINT-v2.5-build17-aggressive-ui
           path: app/build/outputs/apk/debug/app-debug.apk
