@@ -99,7 +99,7 @@ public class MainActivity extends Activity{
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(content);
   content.addView(t("MY GPS POINT",24,0xfff4f8ff,true));
   gap(content,t("PUTRAJAYA  •  ANDROID LOCATION TOOL",11,0xff58cbe2,true),-2);
-  gap(content,t("Versi aplikasi: 2.4  |  Build: 15",13,muted,true),-2);
+  gap(content,t("Versi aplikasi: 2.5  |  Build: 17",13,muted,true),-2);
   gap(content,t("MENGENAI APLIKASI",13,0xff58cbe2,true),-2);
   gap(content,t("MY GPS POINT ialah aplikasi Android untuk memilih, menyimpan dan mengurus titik koordinat lokasi di Putrajaya. Aplikasi ini menyediakan rujukan lokasi Tabika Perpaduan serta pejabat berkaitan, di samping alat ujian Mock Location untuk pembangunan dan pengujian aplikasi Android.",13,0xffe4edf8,false),-2);
   gap(content,t("FUNGSI UTAMA",13,0xff58cbe2,true),-2);
