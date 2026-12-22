@@ -14,29 +14,37 @@ public class MainActivity extends Activity{
  public void onCreate(Bundle b){super.onCreate(b);lm=(LocationManager)getSystemService(LOCATION_SERVICE);loadSavedPoints();getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
  LinearLayout root=col();root.setBackgroundColor(bg);ScrollView sc=new ScrollView(this);LinearLayout body=col();body.setPadding(dp(18),dp(20),dp(18),dp(48));sc.setClipToPadding(false);sc.setFillViewport(true);
  LinearLayout brand=new LinearLayout(this);brand.setOrientation(0);brand.setGravity(Gravity.CENTER_VERTICAL);ImageView brandIcon=new ImageView(this);brandIcon.setImageResource(com.mygpspoint.app.R.drawable.ic_launcher);LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(58),dp(58));iconParams.rightMargin=dp(12);brand.addView(brandIcon,iconParams);LinearLayout brandText=col();brandText.addView(t("MY GPS POINT",25,0xfff4f8ff,true));brandText.addView(t("ANDROID MOCK LOCATION  •  PUTRAJAYA",10,0xff58cbe2,true));brand.addView(brandText,new LinearLayout.LayoutParams(0,-2,1));gap(body,brand,-2);TextView intro=t("Pilih lokasi Tabika untuk ujian lokasi pada telefon Android.",14,muted,false);intro.setPadding(0,dp(12),0,dp(16));body.addView(intro);
- body.addView(t("1  PILIH LOKASI TABIKA",12,0xffa9bad0,true));AutoCompleteTextView search=new AutoCompleteTextView(this);search.setSingleLine(true);search.setHorizontallyScrolling(false);search.setEllipsize(android.text.TextUtils.TruncateAt.END);search.setHint("Cari nama Tabika / Presint");search.setTextColor(-1);search.setHintTextColor(muted);search.setPadding(dp(14),0,dp(14),0);search.setBackground(shape(panel,14));String[] names=new String[sites.length];for(int i=0;i<sites.length;i++)names[i]=sites[i].toString();search.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names));search.setThreshold(0);gap(body,search,52);search.setOnClickListener(v->search.showDropDown());search.setOnItemClickListener((p,v,pos,id)->{setChosen(sites[pos]);info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+chosen.lat+"\nLONGITUDE  "+chosen.lon+"\n\nKOORDINAT ANGGARAN — BELUM DISAHKAN");});
- body.addView(t("2  PILIH POINT MANUAL",12,0xffa9bad0,true));
- TextView manualHint=t("Untuk lokasi yang tiada dalam senarai, masukkan nama tempat serta koordinat GPS.",12,muted,false);gap(body,manualHint,-2);
- EditText pointName=new EditText(this);pointName.setSingleLine(true);pointName.setHint("Nama lokasi (contoh: Lokasi Ujian)");pointName.setTextColor(-1);pointName.setHintTextColor(muted);pointName.setPadding(dp(14),0,dp(14),0);pointName.setBackground(shape(panel,14));gap(body,pointName,50);
+ LinearLayout selectSection=col();
+ selectSection.addView(t("1  PILIH LOKASI TABIKA",12,0xffa9bad0,true));AutoCompleteTextView search=new AutoCompleteTextView(this);search.setSingleLine(true);search.setHorizontallyScrolling(false);search.setEllipsize(android.text.TextUtils.TruncateAt.END);search.setHint("Cari nama Tabika / Presint");search.setTextColor(-1);search.setHintTextColor(muted);search.setPadding(dp(14),0,dp(14),0);search.setBackground(shape(panel,14));String[] names=new String[sites.length];for(int i=0;i<sites.length;i++)names[i]=sites[i].toString();search.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,names));search.setThreshold(0);gap(selectSection,search,52);search.setOnClickListener(v->search.showDropDown());search.setOnItemClickListener((p,v,pos,id)->{setChosen(sites[pos]);info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+chosen.lat+"\nLONGITUDE  "+chosen.lon+"\n\nKOORDINAT ANGGARAN — BELUM DISAHKAN");});
+ selectSection.addView(t("2  PILIH POINT MANUAL",12,0xffa9bad0,true));
+ TextView manualHint=t("Untuk lokasi yang tiada dalam senarai, masukkan nama tempat serta koordinat GPS.",12,muted,false);gap(selectSection,manualHint,-2);
+ EditText pointName=new EditText(this);pointName.setSingleLine(true);pointName.setHint("Nama lokasi (contoh: Lokasi Ujian)");pointName.setTextColor(-1);pointName.setHintTextColor(muted);pointName.setPadding(dp(14),0,dp(14),0);pointName.setBackground(shape(panel,14));gap(selectSection,pointName,50);
  LinearLayout coords=new LinearLayout(this);coords.setOrientation(0);
  EditText latInput=new EditText(this);latInput.setSingleLine(true);latInput.setInputType( android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);latInput.setHint("Latitude");latInput.setTextColor(-1);latInput.setHintTextColor(muted);latInput.setPadding(dp(12),0,dp(8),0);latInput.setBackground(shape(panel,14));
  EditText lonInput=new EditText(this);lonInput.setSingleLine(true);lonInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);lonInput.setHint("Longitude");lonInput.setTextColor(-1);lonInput.setHintTextColor(muted);lonInput.setPadding(dp(12),0,dp(8),0);lonInput.setBackground(shape(panel,14));
- LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(50),1);cp.rightMargin=dp(6);coords.addView(latInput,cp);LinearLayout.LayoutParams cp2=new LinearLayout.LayoutParams(0,dp(50),1);cp2.leftMargin=dp(6);coords.addView(lonInput,cp2);gap(body,coords,-2);
- Button useManual=btn("GUNA POINT MANUAL",0xff087f8c);gap(body,useManual,52);useManual.setOnClickListener(v->{try{double la=Double.parseDouble(latInput.getText().toString().trim());double lo=Double.parseDouble(lonInput.getText().toString().trim());if(la < -90 || la > 90 || lo < -180 || lo > 180)throw new IllegalArgumentException();String nm=pointName.getText().toString().trim();if(nm.isEmpty())nm="Manual Point";setChosen(new Site(nm,"Koordinat manual",la,lo));info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+la+"\nLONGITUDE  "+lo+"\n\nPOINT MANUAL — DIISI PENGGUNA");toast("Point manual telah dipilih.");}catch(Exception e){toast("Sila masukkan koordinat yang sah. Latitude -90 hingga 90, Longitude -180 hingga 180.");}});
- body.addView(t("3  KOORDINAT DIPILIH",12,0xffa9bad0,true));info=t("Belum pilih lokasi. Pilih Tabika atau masukkan point manual.",14,muted,false);info.setPadding(dp(15),dp(15),dp(15),dp(15));info.setBackground(shape(panel,18));gap(body,info,-2);
- Button savePoint=btn("SIMPAN POINT DIPILIH",0xff087f8c);gap(body,savePoint,50);savePoint.setOnClickListener(v->saveChosenPoint());
- Button savedList=btn("SENARAI POINT TERSIMPAN",0xff354b69);gap(body,savedList,50);savedList.setOnClickListener(v->showSavedPoints());
- Button exportPoints=btn("EKSPORT BACKUP POINT (JSON)",0xff354b69);gap(body,exportPoints,50);exportPoints.setOnClickListener(v->exportPoints());
- Button importPoints=btn("IMPORT / RESTORE BACKUP POINT",0xff087f8c);gap(body,importPoints,50);importPoints.setOnClickListener(v->importPoints());
- Button onlineBtn=btn("BUKA PETA • CARI / TEKAN PIN / PILIH LOKASI",0xff087f8c);gap(body,onlineBtn,52);onlineBtn.setOnClickListener(v->{Intent i=new Intent(this,OnlineMapActivity.class);startActivityForResult(i,4103);});
- Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(body,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
- Button settings=btn("TETAPAN MOCK GPS • ACCURACY / ALTITUDE / BEARING",0xff354b69);gap(body,settings,50);settings.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
- Button about=btn("TENTANG APLIKASI • ABOUT",0xff354b69);gap(body,about,50);about.setOnClickListener(v->showAbout());
- body.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  UJIAN MOCK TIDAK AKTIF",13,muted,true);gap(body,status,-2);
- TextView note=t("Mod ujian ini menghantar kemas kini lokasi simulasi secara berterusan melalui Fused Location Provider dan GPS provider apabila tersedia. Sokongan aplikasi lain bergantung pada cara aplikasi tersebut membaca lokasi. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(body,note,-2);
- on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
- Button dev=btn("BUKA DEVELOPER OPTIONS",0xff354b69);gap(body,dev,50);dev.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Tetapan tidak dapat dibuka.");}});
- LinearLayout warn=col();warn.setPadding(dp(14),dp(14),dp(14),dp(14));warn.setBackground(shape(0xff3c3022,16));warn.addView(t("⚠  NOTIS PENTING",12,0xffffc477,true));warn.addView(t("1. Pilih MY GPS POINT dalam Developer Options > Select mock location app.\n2. Aktifkan untuk ujian sahaja.\n3. Tekan HENTIKAN selepas selesai.\n4. Koordinat Tabika ialah anggaran dan perlu disahkan.",11,0xffffdfb5,false));gap(body,warn,-2);
+ LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(50),1);cp.rightMargin=dp(6);coords.addView(latInput,cp);LinearLayout.LayoutParams cp2=new LinearLayout.LayoutParams(0,dp(50),1);cp2.leftMargin=dp(6);coords.addView(lonInput,cp2);gap(selectSection,coords,-2);
+ Button useManual=btn("GUNA POINT MANUAL",0xff087f8c);gap(selectSection,useManual,52);useManual.setOnClickListener(v->{try{double la=Double.parseDouble(latInput.getText().toString().trim());double lo=Double.parseDouble(lonInput.getText().toString().trim());if(la < -90 || la > 90 || lo < -180 || lo > 180)throw new IllegalArgumentException();String nm=pointName.getText().toString().trim();if(nm.isEmpty())nm="Manual Point";setChosen(new Site(nm,"Koordinat manual",la,lo));info.setText(chosen.n+"\n"+chosen.a+"\n\nLATITUDE  "+la+"\nLONGITUDE  "+lo+"\n\nPOINT MANUAL — DIISI PENGGUNA");toast("Point manual telah dipilih.");}catch(Exception e){toast("Sila masukkan koordinat yang sah. Latitude -90 hingga 90, Longitude -180 hingga 180.");}});
+ selectSection.addView(t("3  KOORDINAT DIPILIH",12,0xffa9bad0,true));info=t("Belum pilih lokasi. Pilih Tabika atau masukkan point manual.",14,muted,false);info.setPadding(dp(15),dp(15),dp(15),dp(15));info.setBackground(shape(panel,18));gap(selectSection,info,-2);
+ addCategory(body,"01  PILIH LOKASI & KOORDINAT",selectSection,true);
+ LinearLayout manageSection=col();
+ Button savePoint=btn("SIMPAN POINT DIPILIH",0xff087f8c);gap(manageSection,savePoint,50);savePoint.setOnClickListener(v->saveChosenPoint());
+ Button savedList=btn("SENARAI POINT TERSIMPAN",0xff354b69);gap(manageSection,savedList,50);savedList.setOnClickListener(v->showSavedPoints());
+ Button exportPoints=btn("EKSPORT BACKUP POINT (JSON)",0xff354b69);gap(manageSection,exportPoints,50);exportPoints.setOnClickListener(v->exportPoints());
+ Button importPoints=btn("IMPORT / RESTORE BACKUP POINT",0xff087f8c);gap(manageSection,importPoints,50);importPoints.setOnClickListener(v->importPoints());
+ addCategory(body,"02  POINT TERSIMPAN & BACKUP",manageSection,false);
+ LinearLayout toolsSection=col();
+ Button onlineBtn=btn("BUKA PETA • CARI / TEKAN PIN / PILIH LOKASI",0xff087f8c);gap(toolsSection,onlineBtn,52);onlineBtn.setOnClickListener(v->{Intent i=new Intent(this,OnlineMapActivity.class);startActivityForResult(i,4103);});
+ Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(toolsSection,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
+ Button settings=btn("TETAPAN MOCK GPS • ACCURACY / ALTITUDE / BEARING",0xff354b69);gap(toolsSection,settings,50);settings.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
+ Button about=btn("TENTANG APLIKASI • ABOUT",0xff354b69);gap(toolsSection,about,50);about.setOnClickListener(v->showAbout());
+ addCategory(body,"03  PETA & ALAT",toolsSection,false);
+ LinearLayout mockSection=col();
+ mockSection.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  UJIAN MOCK TIDAK AKTIF",13,muted,true);gap(mockSection,status,-2);
+ TextView note=t("Mod ujian ini menghantar kemas kini lokasi simulasi secara berterusan melalui Fused Location Provider dan GPS provider apabila tersedia. Sokongan aplikasi lain bergantung pada cara aplikasi tersebut membaca lokasi. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(mockSection,note,-2);
+ on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(mockSection,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(mockSection,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
+ Button dev=btn("BUKA DEVELOPER OPTIONS",0xff354b69);gap(mockSection,dev,50);dev.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));}catch(Exception e){toast("Tetapan tidak dapat dibuka.");}});
+ LinearLayout warn=col();warn.setPadding(dp(14),dp(14),dp(14),dp(14));warn.setBackground(shape(0xff3c3022,16));warn.addView(t("⚠  NOTIS PENTING",12,0xffffc477,true));warn.addView(t("1. Pilih MY GPS POINT dalam Developer Options > Select mock location app.\n2. Aktifkan untuk ujian sahaja.\n3. Tekan HENTIKAN selepas selesai.\n4. Koordinat Tabika ialah anggaran dan perlu disahkan.",11,0xffffdfb5,false));gap(mockSection,warn,-2);
+ addCategory(body,"04  KAWALAN MOCK GPS",mockSection,false);
  TextView footer=t("MY GPS POINT  •  LOCATION TESTING TOOL",10,muted,true);footer.setGravity(Gravity.CENTER);body.addView(footer);sc.addView(body);root.addView(sc);setContentView(root);restoreSelectedPoint();syncMockUi();if(skippedSavedPoints>0)toast(skippedSavedPoints+" rekod point rosak atau koordinat tidak sah telah diketepikan.");
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);
@@ -94,12 +102,22 @@ public class MainActivity extends Activity{
  if(off!=null){off.setEnabled(active);off.setAlpha(active?1f:.4f);}
  }
 
+
+ void addCategory(LinearLayout parent,String title,LinearLayout content,boolean expanded){
+  LinearLayout card=col();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(shape(panel,18));
+  Button header=btn((expanded?"▾  ":"▸  ")+title,0xff243b59);header.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
+  card.addView(header,new LinearLayout.LayoutParams(-1,dp(50)));
+  content.setVisibility(expanded?View.VISIBLE:View.GONE);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(10);card.addView(content,cp);
+  header.setOnClickListener(v->{boolean show=content.getVisibility()!=View.VISIBLE;content.setVisibility(show?View.VISIBLE:View.GONE);header.setText((show?"▾  ":"▸  ")+title);});
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);parent.addView(card,p);
+ }
  void showAbout(){
   LinearLayout content=col();content.setPadding(dp(18),dp(12),dp(18),dp(12));
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(content);
   content.addView(t("MY GPS POINT",24,0xfff4f8ff,true));
   gap(content,t("PUTRAJAYA  •  ANDROID LOCATION TOOL",11,0xff58cbe2,true),-2);
-  gap(content,t("Versi aplikasi: 2.4  |  Build: 15",13,muted,true),-2);
+  gap(content,t("Versi aplikasi: 2.5  |  Build: 17",13,muted,true),-2);
   gap(content,t("MENGENAI APLIKASI",13,0xff58cbe2,true),-2);
   gap(content,t("MY GPS POINT ialah aplikasi Android untuk memilih, menyimpan dan mengurus titik koordinat lokasi di Putrajaya. Aplikasi ini menyediakan rujukan lokasi Tabika Perpaduan serta pejabat berkaitan, di samping alat ujian Mock Location untuk pembangunan dan pengujian aplikasi Android.",13,0xffe4edf8,false),-2);
   gap(content,t("FUNGSI UTAMA",13,0xff58cbe2,true),-2);
