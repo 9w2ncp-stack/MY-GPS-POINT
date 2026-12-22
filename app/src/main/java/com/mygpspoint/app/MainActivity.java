@@ -31,6 +31,7 @@ public class MainActivity extends Activity{
  Button onlineBtn=btn("BUKA PETA • CARI / TEKAN PIN / PILIH LOKASI",0xff087f8c);gap(body,onlineBtn,52);onlineBtn.setOnClickListener(v->{Intent i=new Intent(this,OnlineMapActivity.class);startActivityForResult(i,4103);});
  Button diag=btn("DIAGNOSTIK LOKASI ANDROID",0xff354b69);gap(body,diag,50);diag.setOnClickListener(v->startActivity(new Intent(this,DiagnosticActivity.class)));
  Button settings=btn("TETAPAN MOCK GPS • ACCURACY / ALTITUDE / BEARING",0xff354b69);gap(body,settings,50);settings.setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
+ Button about=btn("TENTANG APLIKASI • ABOUT",0xff354b69);gap(body,about,50);about.setOnClickListener(v->showAbout());
  body.addView(t("4  STATUS MOCK LOCATION",12,0xffa9bad0,true));status=t("●  UJIAN MOCK TIDAK AKTIF",13,muted,true);gap(body,status,-2);
  TextView note=t("Mod ujian ini menghantar kemas kini lokasi simulasi secara berterusan melalui Fused Location Provider dan GPS provider apabila tersedia. Sokongan aplikasi lain bergantung pada cara aplikasi tersebut membaca lokasi. Gunakan untuk menguji aplikasi sendiri sahaja.",12,muted,false);gap(body,note,-2);
  on=btn("AKTIFKAN MOCK LOCATION",0xff087f8c);gap(body,on,54);off=btn("HENTIKAN MOCK LOCATION",0xff8b3544);off.setEnabled(false);off.setAlpha(.4f);gap(body,off,54);on.setOnClickListener(v->startMock());off.setOnClickListener(v->stopMock());
@@ -91,6 +92,28 @@ public class MainActivity extends Activity{
  if(status!=null){status.setText(active?"●  MOCK GPS BERTERUSAN AKTIF":"●  UJIAN MOCK TIDAK AKTIF");status.setTextColor(active?0xff71e2b0:muted);}
  if(on!=null){on.setEnabled(!active);on.setAlpha(active?.4f:1f);}
  if(off!=null){off.setEnabled(active);off.setAlpha(active?1f:.4f);}
+ }
+
+ void showAbout(){
+  LinearLayout content=col();content.setPadding(dp(18),dp(12),dp(18),dp(12));
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(content);
+  content.addView(t("MY GPS POINT",24,0xfff4f8ff,true));
+  gap(content,t("PUTRAJAYA  •  ANDROID LOCATION TOOL",11,0xff58cbe2,true),-2);
+  gap(content,t("Versi aplikasi: 2.4  |  Build: 15",13,muted,true),-2);
+  gap(content,t("MENGENAI APLIKASI",13,0xff58cbe2,true),-2);
+  gap(content,t("MY GPS POINT ialah aplikasi Android untuk memilih, menyimpan dan mengurus titik koordinat lokasi di Putrajaya. Aplikasi ini menyediakan rujukan lokasi Tabika Perpaduan serta pejabat berkaitan, di samping alat ujian Mock Location untuk pembangunan dan pengujian aplikasi Android.",13,0xffe4edf8,false),-2);
+  gap(content,t("FUNGSI UTAMA",13,0xff58cbe2,true),-2);
+  gap(content,t("• Senarai 10 lokasi Tabika Perpaduan dan 2 lokasi ibu pejabat.\n• Peta OpenStreetMap untuk mencari tempat, menekan peta dan melaras pin.\n• Pilihan koordinat GPS semasa dan input koordinat manual.\n• Simpan, pilih dan padam point tersimpan.\n• Eksport dan import sandaran point dalam format JSON.\n• Diagnostik lokasi Android dan tetapan Mock GPS.\n• Kemas kini lokasi simulasi secara berterusan semasa ujian.",13,0xffe4edf8,false),-2);
+  gap(content,t("LOKASI RUJUKAN",13,0xff58cbe2,true),-2);
+  gap(content,t("10 Tabika Perpaduan: Kompleks F (Presint 1), Apartment 5R1 (Presint 5), Presint 8 Sentral, Apartment Fasa 8 (Presint 9), Jalan K (Presint 11), Apartment 14-7 (Presint 14), Apartment 15-12B (Presint 15), Apartment Presint 16, Apartment 18R12 dan Apartment 18R13.\n\nPejabat: HQ Jabatan Perpaduan Negara dan Integrasi Nasional (JPNIN) serta HQ Kementerian Perpaduan Negara (KPN), Putrajaya.",13,0xffe4edf8,false),-2);
+  gap(content,t("NOTIS KETEPATAN & PENGGUNAAN",13,0xffffc477,true),-2);
+  gap(content,t("Koordinat lokasi rujukan dimasukkan berdasarkan pilihan pin pada peta oleh pengguna. Ia ialah titik rujukan dan perlu disahkan di lapangan sebelum digunakan untuk navigasi atau urusan rasmi. Ketepatan GPS bergantung pada peranti dan keadaan persekitaran.",12,0xffffdfb5,false),-2);
+  gap(content,t("Fungsi Mock Location disediakan untuk ujian aplikasi sendiri atau pengujian yang dibenarkan. Aplikasi lain mungkin membaca lokasi dengan cara berbeza dan tidak semestinya menggunakan koordinat simulasi.",12,0xffffdfb5,false),-2);
+  gap(content,t("PRIVASI & DATA",13,0xff58cbe2,true),-2);
+  gap(content,t("Point tersimpan dan pilihan lokasi disimpan secara setempat pada telefon. Eksport JSON boleh digunakan untuk membuat sandaran atau memindahkan senarai point. Semak kandungan fail sebelum berkongsi.",12,0xffe4edf8,false),-2);
+  gap(content,t("MY GPS POINT  •  PUTRAJAYA\nAlat rujukan lokasi dan pengujian Android.\nBukan aplikasi rasmi kerajaan dan tidak mewakili JPNIN atau Kementerian Perpaduan Negara.",11,muted,true),-2);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("TENTANG APLIKASI").setView(scroll).setPositiveButton("TUTUP",null).create();
+  dialog.show();
  }
  protected void onDestroy(){super.onDestroy();}void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
